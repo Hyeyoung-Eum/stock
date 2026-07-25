@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[2026.07] 쿠팡 - 주식스터디 발표</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#0B1220; --card:#111B30; --line:#24345A;
+    --fg:#EAEFF8; --dim:#9AA8C2; --faint:#5F6E8C;
+    --rk:#FF6B4A; --rk-soft:rgba(255,107,74,.13);
+    --nv:#03C75A; --gd:#F5C86B; --dn:#6C8CFF;
+    --mono:'IBM Plex Mono',monospace; --sans:'Pretendard Variable',Pretendard,sans-serif;
+    --pw:1280px; --ph:720px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:#05080F;color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;overflow:hidden}
+  ::selection{background:var(--rk);color:#fff}
+
+  /* ── 무대: 축소된 덱을 화면 중앙에 배치 ── */
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .deck{width:var(--pw);height:var(--ph);position:relative;transform-origin:center center;background:var(--ink);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
+  #progress{position:absolute;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--rk),var(--gd));width:0;z-index:60;transition:width .25s}
+
+  .slide{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .25s;padding:40px 54px 44px;display:flex;flex-direction:column;overflow:hidden}
+  .slide.on{visibility:visible;opacity:1}
+  .slide-body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--rk);text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:40px;font-weight:800;letter-spacing:-.025em;line-height:1.24}
+  h2{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.28;margin-bottom:8px}
+  h3{font-size:16px;font-weight:700;margin:16px 0 8px}
+  .lead{color:var(--dim);font-size:15px;max-width:900px;margin-bottom:14px}
+  .mono{font-family:var(--mono)} .dim{color:var(--dim)} .faint{color:var(--faint)}
+  .rk{color:var(--rk);font-weight:700} .nv{color:var(--nv);font-weight:700} .gd{color:var(--gd);font-weight:700} .dn{color:var(--dn);font-weight:700}
+
+  /* ── 컴포넌트 ── */
+  .grid{display:grid;gap:11px}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:15px 16px}
+  .card .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;color:var(--dim);text-transform:uppercase;margin-bottom:6px}
+  .card .big{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--gd);line-height:1.1}
+  .card .big.r{color:var(--rk)}.card .big.d{color:var(--dn)}.card .big.n{color:var(--nv)}
+  .card p{font-size:12.5px;color:var(--dim);margin-top:5px;line-height:1.45}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:2px 0}
+  th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:left;padding:7px 11px;border-bottom:1px solid var(--line)}
+  td{padding:7px 11px;border-bottom:1px solid rgba(36,52,90,.55);vertical-align:top;line-height:1.4}
+  tr:last-child td{border-bottom:none}
+  td.num{font-family:var(--mono);white-space:nowrap}
+  .tblw{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:5px 4px;overflow:hidden}
+  .chart-box{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px 8px;margin:8px 0}
+  .chart-box .chead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .chart-box h4{font-size:14px;font-weight:700}
+  .cwrap{position:relative;height:300px}.cwrap.s{height:230px}.cwrap.xs{height:200px}
+  .toggle{display:flex;gap:6px}
+  .toggle button{font-family:var(--mono);font-size:12px;background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:4px 11px;cursor:pointer}
+  .toggle button.on{background:var(--rk-soft);color:var(--rk);border-color:var(--rk)}
+  .src{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-top:7px;line-height:1.65}
+  .src a{color:#7FA3E8;text-decoration:none}.src a:hover{text-decoration:underline}
+  .callout{border-left:3px solid var(--gd);padding:5px 0 5px 16px;margin:12px 0 2px;font-size:14px;line-height:1.55}
+  .msg{background:rgba(245,200,107,.09);border:1px solid rgba(245,200,107,.4);border-left:4px solid var(--gd);border-radius:10px;padding:11px 16px;margin:2px 0 14px;font-size:15px;font-weight:700;line-height:1.5}
+  .msg .tag{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--gd);display:block;margin-bottom:3px;font-weight:600}
+  .thesis{background:linear-gradient(180deg,rgba(255,107,74,.09),rgba(255,107,74,.02));border:1px solid rgba(255,107,74,.35);border-radius:12px;padding:16px 20px;margin:10px 0;font-size:15.5px;line-height:1.6}
+  ul{list-style:none}
+  li{padding:5px 0 5px 20px;position:relative;font-size:14px;line-height:1.5}
+  li::before{content:'▸';position:absolute;left:2px;color:var(--rk);font-size:12px}
+  ul.bear li::before{color:var(--dn)}
+  .bridge{margin-top:auto;padding-top:10px;font-size:13.5px;color:var(--gd);font-family:var(--mono);letter-spacing:.01em}
+
+  /* ── 섹션 목차(디바이더) ── */
+  .divider .slide-body{justify-content:center}
+  .road{display:flex;gap:8px;margin-bottom:26px}
+  .road .step{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;position:relative}
+  .road .step .n{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .road .step .t{font-size:13px;font-weight:700;color:var(--dim);margin-top:3px;line-height:1.25}
+  .road .step .s{font-size:11px;color:var(--faint);margin-top:2px}
+  .road .step.on{background:var(--gd);border-color:var(--gd);box-shadow:0 6px 18px rgba(245,200,107,.25)}
+  .road .step.on .n,.road .step.on .t,.road .step.on .s{color:#0B1220}
+  .road .step.done{opacity:.55}
+  .dq{display:flex;gap:12px;margin-top:6px}
+  .dq .qc{flex:1;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px;border-top:3px solid var(--dn)}
+  .dq .qc:nth-child(2){border-top-color:var(--rk)} .dq .qc:nth-child(3){border-top-color:var(--gd)}
+  .dq .qc .ql{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+  .dq .qc .qt{font-size:15px;font-weight:700;margin-top:5px;line-height:1.3}
+  .dq .qc .qs{font-size:12.5px;color:var(--dim);margin-top:5px}
+
+  /* 자세히 보기 (화면: 접힘 · 인쇄: 펼침) */
+  details.more{background:rgba(17,27,48,.7);border:1px solid var(--line);border-radius:11px;margin:10px 0;overflow:hidden}
+  details.more summary{cursor:pointer;padding:11px 16px;font-weight:700;font-size:13.5px;color:var(--gd);list-style:none;display:flex;align-items:center;gap:9px}
+  details.more summary::before{content:'▸';font-size:11px;transition:transform .2s;color:var(--gd)}
+  details.more[open] summary::before{transform:rotate(90deg)}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more .body{padding:4px 18px 15px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.6;max-height:300px;overflow-y:auto}
+  details.more .body p{margin:9px 0;max-width:100%}
+
+  /* 52주 범위 바 */
+  .range{margin:16px 0 6px}
+  .range .track{position:relative;height:10px;border-radius:6px;background:linear-gradient(90deg,rgba(108,140,255,.5),rgba(255,107,74,.5))}
+  .range .dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;background:var(--gd);border:3px solid var(--ink);box-shadow:0 0 0 2px var(--gd)}
+  .range .labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:7px}
+
+  /* 타임라인 */
+  .tl{border-left:2px solid var(--line);margin:4px 0 0 6px;padding-left:20px}
+  .tl .ev{position:relative;padding:5px 0}
+  .tl .ev::before{content:'';position:absolute;left:-26px;top:11px;width:9px;height:9px;border-radius:50%;background:var(--rk)}
+  .tl .yr{font-family:var(--mono);font-size:12px;color:var(--gd)}
+  .tl .tt{font-weight:700;font-size:14px}
+  .tl .ds{font-size:12.5px;color:var(--dim);line-height:1.4}
+
+  /* 내비게이션 */
+  .navbar{position:fixed;bottom:0;left:0;right:0;z-index:55;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;background:linear-gradient(180deg,transparent,rgba(3,6,12,.9) 55%)}
+  .counter{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .navbtns{display:flex;gap:8px}
+  .navbtns button{font-family:var(--mono);font-size:14px;width:42px;height:36px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:9px;cursor:pointer}
+  .navbtns button:hover{border-color:var(--rk);color:var(--rk)}
+  .hint{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .secbar{position:fixed;top:10px;left:0;right:0;z-index:56;display:flex;justify-content:center;align-items:center;padding:6px 12px}
+  .secbar .sec{font-family:var(--mono);font-size:10.5px;letter-spacing:.02em;color:var(--faint);padding:4px 12px;margin:0 3px;border-radius:20px;white-space:nowrap;transition:all .2s;background:rgba(11,18,32,.7)}
+  .secbar .sec b{color:var(--dim);font-weight:600;margin-right:5px}
+  .secbar .sec.on{color:#0B1220;background:var(--gd);font-weight:700}
+  .secbar .sec.on b{color:#0B1220}
+  .secbar .sep{color:#2A3A5E;font-size:10px}
+  @media(max-width:820px){.secbar{display:none} .hint{display:none}}
+
+  /* ── 인쇄 / PDF ── */
+  @media print{
+    @page{size:1280px 720px;margin:0}
+    html,body{overflow:visible;height:auto;background:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #stage{position:static;display:block;overflow:visible}
+    .deck{transform:none!important;width:1280px;height:auto;box-shadow:none;border-radius:0;background:transparent}
+    #progress,.navbar,.secbar,.hint{display:none!important}
+    .slide{position:relative!important;visibility:visible!important;opacity:1!important;height:720px;page-break-after:always;break-after:page;overflow:hidden;background:var(--ink)}
+    .slide:last-of-type{page-break-after:auto}
+    .slide-body{overflow:visible}
+    details.more{break-inside:avoid}
+    details.more .body{max-height:none!important;overflow:visible!important}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+<div class="deck" id="deck">
+<div id="progress"></div>
+
+<!-- 0. 표지 -->
+<section class="slide on">
+  <div class="slide-body" style="justify-content:center">
+    <div class="kicker">주식스터디 · 기업분석 발표 · 2026.07</div>
+    <div class="mono" style="font-size:20px;color:var(--dim);margin-bottom:6px">NYSE: <b style="color:var(--fg)">CPNG</b> · Coupang, Inc.</div>
+    <h1>악재를 다 맞은 한국 커머스 1위,<br>지금이 <span class="rk">바닥</span>인가 <span class="dn">함정</span>인가</h1>
+    <p class="lead" style="margin-top:16px;font-size:16px">본업은 흑자 엔진인데 주가는 52주 최저권 - "낙폭과대 + 본업 건재" 조합의 검증</p>
+    <div class="mono" style="font-size:12.5px;color:var(--faint);display:flex;gap:26px;flex-wrap:wrap;margin-top:14px">
+      <span>발표: 혜영</span><span>기준: 2026.07 하순</span><span>통화: USD (미국 상장)</span><span>시세·환율은 발표 직전 재확인</span>
+    </div>
+  </div>
+</section>
+
+<!-- 1. 목차 (섹션 로드맵 + 오늘의 3대 질문) -->
+<section class="slide divider">
+  <div class="slide-body">
+    <div class="road">
+      <div class="step on"><div class="n">PART 1</div><div class="t">도입</div><div class="s">주가·질문</div></div>
+      <div class="step"><div class="n">PART 2</div><div class="t">왜 지금</div><div class="s">시장 국면</div></div>
+      <div class="step"><div class="n">PART 3</div><div class="t">회사</div><div class="s">사업·해자·신사업</div></div>
+      <div class="step"><div class="n">PART 4</div><div class="t">재무</div><div class="s">숫자로 확인</div></div>
+      <div class="step"><div class="n">PART 5</div><div class="t">리스크</div><div class="s">왜 반토막인가</div></div>
+      <div class="step"><div class="n">PART 6</div><div class="t">전략</div><div class="s">사도 되나</div></div>
+    </div>
+    <div class="kicker">Agenda</div>
+    <h2>오늘은 세 가지 질문에 답합니다</h2>
+    <div class="dq">
+      <div class="qc"><div class="ql">Q1 · PART 3~4</div><div class="qt">회사는 멀쩡한가</div><div class="qs">사업 모델 · 해자 · 재무제표 6년</div></div>
+      <div class="qc"><div class="ql">Q2 · PART 5</div><div class="qt">주가는 왜 반토막인가</div><div class="qs">4Q 쇼크 · 데이터 유출 · 경쟁</div></div>
+      <div class="qc"><div class="ql">Q3 · PART 6</div><div class="qt">그래서 지금 사도 되나</div><div class="qs">밸류에이션 · 목표주가 · 매매 프레임</div></div>
+    </div>
+    <div class="bridge">먼저, 요즘 쿠팡이 왜 뉴스에 오르내리는지 - 화제의 장면부터 →</div>
+  </div>
+</section>
+
+<!-- NEW. 화제: 트럼프 쿠팡 주식 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 1 · Hot Topic</div>
+    <h2>화제의 장면 - "트럼프도 쿠팡을 샀다?"</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>사실이지만 <b>펀더멘털과 무관한 정치·윤리 이슈</b>다. 문제의 본질은 '이해충돌', 우리에게 쓸모는 딱 하나 - <b style="color:var(--gd)">유출 사고가 한미 통상 이슈로 번질 만큼 컸다는 방증</b>.</div>
+    <div class="tblw"><table>
+      <tr><th style="width:108px">항목</th><th>사실관계 & 의미 (트럼프 공식 재무공개 기준)</th></tr>
+      <tr><td><b>진위</b></td><td>사실. 美 정부윤리청(OGE) 재무공개에서 확인 - 2025.10.9~2026.5.22 두 계좌에서 쿠팡 주식 <b>18회 거래</b>, 장부상 최대 <b>약 $13만</b>(운용역 계좌라 본인 픽 아님·매도도 있었음)</td></tr>
+      <tr><td><b>배경</b></td><td>쿠팡 유출 조사로 한미 갈등이 커지던 시기. 美 하원 법사위는 한국 조사를 "미국 기업 차별"로 규정, 쿠팡은 11월 이후 <b>미 로비에 100만 달러+</b> 지출</td></tr>
+      <tr><td><b>왜 문제<br>(이해충돌)</b></td><td>대통령은 한미 통상·외교를 좌우한다. 미국이 쿠팡 편을 들어 한국 조사를 누그러뜨리면 쿠팡 주가↑ → 트럼프 이익. <b>정책으로 도와줄 수 있는 회사 주식을 본인이 보유</b> = 실제 개입 여부와 무관하게 '외관'만으로 이해충돌</td></tr>
+      <tr><td><b>실제 심각도</b></td><td class="num" style="color:var(--gd)">낮음</td></tr>
+      <tr><td></td><td style="border-top:none;padding-top:0">트럼프 재산·쿠팡 시총($28B) 대비 티끌이고, 관료의 이해충돌은 미국서 늘 있는 광범위한 논쟁 - 주가·정책을 움직일 규모가 아님</td></tr>
+    </table></div>
+    <div class="callout"><b>그래서 우리(주식 보는 입장)에겐?</b> 호재도 악재도 아니다(소액·수동 계좌). 펀더멘털과 무관. 딱 하나 쓸모는 - <b>유출 사고가 한미 통상·외교 이슈로 번질 만큼 컸다는 방증</b>이자, 미국 정치권이 쿠팡 편을 든 게 과징금이 우려의 60%로 낮게 나온 배경 중 하나일 수 있다는 것. 사고의 실체는 PART 5에서.</div>
+    <div class="src">출처: <a href="https://www.koreaherald.com/article/10798246" target="_blank">Korea Herald (2026)</a> · <a href="https://www.koreajoongangdaily.com/business/trump-has-made-18-coupang-stock-trades-since-last-october/12755213" target="_blank">Korea JoongAng Daily (2026)</a></div>
+  </div>
+</section>
+
+<!-- 2. 주가 연대기 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 1 · Price History</div>
+    <h2>차트로 읽는 1년 - 이벤트 연대기</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>지금 주가는 펀더멘털이 아니라 <b style="color:var(--gd)">이벤트로 거래되는 중</b> - 6월에 오르고 7월에 되밀린 이유가 그 증거다.</div>
+    <div class="grid g2" style="gap:14px;flex:1;min-height:0">
+      <div class="chart-box" style="margin:0;display:flex;flex-direction:column">
+        <div class="chead"><h4>CPNG 차트 (실시간)</h4>
+          <span class="mono" style="font-size:11px">
+            <a href="https://kr.tradingview.com/chart/?symbol=NYSE%3ACPNG" target="_blank" style="color:#7FA3E8;text-decoration:none">TradingView ↗</a> ·
+            <a href="https://www.google.com/finance/quote/CPNG:NYSE" target="_blank" style="color:#7FA3E8;text-decoration:none">Google ↗</a>
+          </span>
+        </div>
+        <iframe src="https://s.tradingview.com/widgetembed/?symbol=NYSE%3ACPNG&interval=D&theme=dark&style=1&locale=kr&hide_top_toolbar=0&withdateranges=1" style="width:100%;flex:1;min-height:270px;border:0;border-radius:8px" loading="lazy" title="CPNG chart"></iframe>
+        <div class="src">차트가 안 뜨면(발표장 네트워크) 위 링크로 열기</div>
+      </div>
+      <div class="tblw" style="display:flex;flex-direction:column"><table>
+        <tr><th>시점</th><th>이벤트</th><th>주가 반응</th></tr>
+        <tr><td class="num">2025 가을</td><td>본업 호실적 (3Q 영업이익 $162M)</td><td class="num">고점 $34.08</td></tr>
+        <tr><td class="num">2025.11~12</td><td>데이터 유출 공개 (3,370만 계정)</td><td class="num" style="color:var(--dn)">급락 시작</td></tr>
+        <tr><td class="num">2026.2</td><td>4Q25 실적 쇼크 (영업이익 $8M)</td><td class="num" style="color:var(--dn)">저점권 진입</td></tr>
+        <tr><td class="num">2026.5.5</td><td>1Q26 컨센 하회 · 고객 -3% QoQ</td><td class="num" style="color:var(--dn)">저점권 지속</td></tr>
+        <tr><td class="num" style="color:var(--gd)">2026.6</td><td>과징금 ₩6,247억 확정 (우려의 60%). MS·CLSA 매수 유지</td><td class="num" style="color:var(--gd)"><b>+7% ($16.16)</b></td></tr>
+        <tr><td class="num" style="color:var(--dn)">2026.7</td><td>되돌림 3중고: 과징금 2Q 반영·미증시 약세·우버-배민 딜</td><td class="num" style="color:var(--dn)">저점권 회귀</td></tr>
+        <tr><td class="num">현재 (7/24 종가)</td><td>8/4 2분기 실적 대기</td><td class="num">$15.50 · 저점서 +3.9%</td></tr>
+      </table></div>
+    </div>
+    <div class="callout"><b>내 해석:</b> 악재가 "확정"되자 올랐고, 그 악재가 "실적에 찍히는 날(8/4)"을 앞두고 되밀렸다. 시장은 아직 쿠팡을 이벤트로 사고판다 - 펀더멘털 재평가의 분기점은 8월 4일. <b class="gd">이 그림이 남기는 의문 세 가지를 다음 장에서.</b></div>
+  </div>
+</section>
+
+<!-- 3. 연대기가 남기는 질문 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 1 · Questions</div>
+    <h2>이 차트가 남기는 질문 3개</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>앞 연대기에서 곧바로 나오는 의문들 - <b style="color:var(--gd)">오버행이 걷혔는데도 왜 저점인가</b>를 셋으로 나눠 묻는다. 오늘 발표는 결국 이 답을 찾는 과정.</div>
+    <div class="grid g3" style="margin-top:10px;flex:1;min-height:0;align-content:start">
+      <div class="card" style="border-top:3px solid var(--dn)"><div class="lbl">Q1 · 시장 심리</div>
+        <p style="color:var(--fg);font-size:15px;font-weight:600;margin-top:2px">오버행이 걷혔는데도 주가가 저점으로 돌아왔다. 시장이 진짜 두려워하는 건?</p>
+        <p style="margin-top:8px">2Q 적자 규모? 고객 이탈? 우버?</p></div>
+      <div class="card" style="border-top:3px solid var(--rk)"><div class="lbl">Q2 · 우버-배민 딜</div>
+        <p style="color:var(--fg);font-size:15px;font-weight:600;margin-top:2px">이 딜은 이츠에 순풍(주인 교체 공백기)일까 역풍(자본 전쟁)일까?</p>
+        <p style="margin-top:8px">2027년 클로징 전까지 쿠팡이 해야 할 일은?</p></div>
+      <div class="card" style="border-top:3px solid var(--gd)"><div class="lbl">Q3 · 밸류 괴리</div>
+        <p style="color:var(--fg);font-size:15px;font-weight:600;margin-top:2px">애널 목표가 $24~28 vs 현재가 $15.50, 50% 넘는 괴리.</p>
+        <p style="margin-top:8px">애널이 틀렸나, 시장이 틀렸나?</p></div>
+    </div>
+    <div class="bridge">답을 찾으러 - 먼저 "왜 하필 지금, 이 종목인가"부터 →</div>
+  </div>
+</section>
+
+<!-- 4. 디바이더 §2 -->
+<section class="slide divider">
+  <div class="slide-body">
+    <div class="road">
+      <div class="step done"><div class="n">PART 1</div><div class="t">도입</div><div class="s">주가·질문</div></div>
+      <div class="step on"><div class="n">PART 2</div><div class="t">왜 지금</div><div class="s">시장 국면</div></div>
+      <div class="step"><div class="n">PART 3</div><div class="t">회사</div><div class="s">사업·해자·신사업</div></div>
+      <div class="step"><div class="n">PART 4</div><div class="t">재무</div><div class="s">숫자로 확인</div></div>
+      <div class="step"><div class="n">PART 5</div><div class="t">리스크</div><div class="s">왜 반토막인가</div></div>
+      <div class="step"><div class="n">PART 6</div><div class="t">전략</div><div class="s">사도 되나</div></div>
+    </div>
+    <div class="kicker">PART 2</div>
+    <h1>왜 하필 지금, 이 종목인가</h1>
+    <p class="lead" style="font-size:16px;margin-top:14px">주가가 이벤트로 출렁이는 건 봤다. 그렇다면 <b style="color:var(--fg)">'지금' 볼 이유</b>가 있나 - 시장 국면과 낙폭을 점검한다.</p>
+  </div>
+</section>
+
+<!-- 5. 선정 이유 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 2 · Why Coupang</div>
+    <h2>왜 쿠팡을 조사했나 - 네 가지 이유</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>시장 조정기 × 낙폭과대 × 매일 쓰며 검증 가능 × 환율 우호 - <b style="color:var(--gd)">네 조건이 동시에 겹치는 유일한 종목</b>이라 골랐다.</div>
+    <div class="tblw"><table>
+      <tr><th style="width:120px">이유</th><th>한 줄 논리</th><th>뒷받침 숫자</th></tr>
+      <tr><td><b>1. 시장 국면</b></td><td>과열이 식을 땐 "이미 조정 끝난 종목"이 유리 - 쿠팡은 국장 랠리 소외 + 자체 악재 선반영</td><td class="num">코스피 +122% 후 -24%<br>CPNG 고점比 -54%</td></tr>
+      <tr><td><b>2. 포트 분산</b></td><td>내 포트·스터디 주제가 AI/반도체 쏠림 - 다른 변수(소비·물류·규제)로 움직이는 축이 필요</td><td class="num">경기소비·플랫폼</td></tr>
+      <tr><td><b>3. 생활 검증</b></td><td>매일 쓰는 1위 서비스가 반토막 - "사업이 망가졌나, 가격만 망가졌나" 직접 검증 (피터 린치식)</td><td class="num">재구매율 83.8%</td></tr>
+      <tr><td><b>4. 환율</b></td><td>원화 강세 = 달러 자산을 싸게 환전해 사는 구간 (보유 중 추가 원화 강세 시 환차손은 양면)</td><td class="num">원/달러 1,466.04</td></tr>
+    </table></div>
+    <div class="callout">한 줄: <b>"시장 조정기 × 낙폭과대 × 생활 검증 가능 × 환율 우호"</b> - 네 조건이 겹치는 종목이라 골랐다.</div>
+  </div>
+</section>
+
+<!-- 6. 시장 동향 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 2 · Market</div>
+    <h2>시장 동향 - 검증된 숫자만</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>시장은 과열 → 조정 국면. 이럴 땐 <b style="color:var(--gd)">이미 악재로 조정을 끝낸 종목</b>을 점검한다 - 오늘의 후보가 쿠팡.</div>
+    <div class="grid g4" style="margin-top:6px">
+      <div class="card"><div class="lbl">KOSPI 12개월</div><div class="big">+122%</div><p>역사적 랠리 이후 조정 국면</p></div>
+      <div class="card"><div class="lbl">52주 최고 대비</div><div class="big d">-24%</div><p>9,385.59 → 7,096.89 (7/23 종가)</p></div>
+      <div class="card"><div class="lbl">7월 변동성</div><div class="big d">CB 발동</div><p>장중 -8% 급락 서킷브레이커 · 7/8 호르무즈 쇼크 -5.35%</p></div>
+      <div class="card"><div class="lbl">원/달러</div><div class="big">1,466.04</div><p>원화 강세 (7/24 · 발표 직전 재확인)</p></div>
+    </div>
+    <h3>해석 - 팩트에서 전략까지</h3>
+    <div class="tblw"><table>
+      <tr><th>관찰</th><th>시사점</th></tr>
+      <tr><td>상승도 조정도 반도체 대형주 + 레버리지(빚투)가 증폭</td><td>지수 방향 베팅에 나쁜 구간</td></tr>
+      <tr><td>지정학(이란·호르무즈)으로 하루 ±5% 등락 반복</td><td>변동성 자체가 리스크 - 현금·분할의 가치 상승</td></tr>
+      <tr><td>전략 후보: 랠리 소외 + 악재 선반영 종목</td><td style="color:var(--rk)"><b>→ 오늘의 쿠팡</b></td></tr>
+    </table></div>
+    <details class="more"><summary>자세히 보기 - 수치 근거와 출처</summary><div class="body">
+      <p>· 코스피 12개월 변동 +122%, 52주 범위 3,079.27 ~ 9,385.59, 7/23 종가 7,096.89(+4.40%) - <a href="https://kr.investing.com/indices/kospi-historical-data" target="_blank">Investing.com KOSPI 과거 데이터 (2026)</a></p>
+      <p>· 7월 초 장중 -8.03%(7,404선)로 1단계 서킷브레이커 발동 후 -4.91% 마감(7,656.31), 7/8 이란 호르무즈 상선 공격·미국 공습 뉴스로 -5.35%(7,246.79) - <a href="https://namu.wiki/w/%EC%BD%94%EC%8A%A4%ED%94%BC/%EC%97%AD%EC%82%AC/2026%EB%85%84" target="_blank">나무위키 코스피/역사/2026 (2026)</a></p>
+      <p>· 환율 1,466.04는 7/24 기준값(이전 종가 1,474.92). 발표 당일 아침 재확인 권장.</p>
+      <p class="faint">※ 이전 버전에 있던 코스피·CPNG '개형 곡선'은 임의 보간이 섞여 있어 제거했습니다. 이 자료의 모든 수치는 출처가 있는 값만 사용.</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- 7. 디바이더 §3 -->
+<section class="slide divider">
+  <div class="slide-body">
+    <div class="road">
+      <div class="step done"><div class="n">PART 1</div><div class="t">도입</div><div class="s">주가·질문</div></div>
+      <div class="step done"><div class="n">PART 2</div><div class="t">왜 지금</div><div class="s">시장 국면</div></div>
+      <div class="step on"><div class="n">PART 3</div><div class="t">회사</div><div class="s">사업·해자·신사업</div></div>
+      <div class="step"><div class="n">PART 4</div><div class="t">재무</div><div class="s">숫자로 확인</div></div>
+      <div class="step"><div class="n">PART 5</div><div class="t">리스크</div><div class="s">왜 반토막인가</div></div>
+      <div class="step"><div class="n">PART 6</div><div class="t">전략</div><div class="s">사도 되나</div></div>
+    </div>
+    <div class="kicker">PART 3 · Q1 회사는 멀쩡한가</div>
+    <h1>가격이 왜 빠졌는지 전에,<br>회사 자체가 멀쩡한지부터</h1>
+    <p class="lead" style="font-size:16px;margin-top:14px">기업 개요 → 연혁 → 사업 모델 → 해자 → 신사업까지. <b style="color:var(--fg)">"사업이 망가졌나, 가격만 망가졌나"</b>를 가른다.</p>
+  </div>
+</section>
+
+<!-- 8. 기업 개요 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Company</div>
+    <h2>기업 개요 - "물류에 올인한 16년"</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>16년간 물류에 올인해 1위가 됐고, 주가는 사고(유출) 탓에 <b style="color:var(--gd)">52주 저점에서 3.9% 위</b>에 있다.</div>
+    <div class="grid g4" style="margin:6px 0 4px">
+      <div class="card"><div class="lbl">상장</div><div class="big" style="font-size:19px">NYSE 2021.3</div><p>CPNG · 2010년 김범석 창업</p></div>
+      <div class="card"><div class="lbl">시가총액</div><div class="big">≈$27.8B</div><p>약 39조 원 수준</p></div>
+      <div class="card"><div class="lbl">현재가</div><div class="big r">$15.50</div><p>7/24 종가 · 52주 최저권</p></div>
+      <div class="card"><div class="lbl">활성고객</div><div class="big">2,470만</div><p>3Q25 · +10% YoY</p></div>
+    </div>
+    <div class="range">
+      <div class="track"><span class="dot" style="left:3.9%"></span></div>
+      <div class="labels"><span>52주 최저 $14.92</span><span style="color:var(--gd)">현재 $15.50 - 저점에서 3.9% 위치</span><span>52주 최고 $34.08</span></div>
+    </div>
+    <div class="callout">고점($34.08)에서 반토막(-54%) 났지만 저점($14.92)과는 거의 붙어 있다 - <b>"더 빠질 곳도, 오를 곳도" 양쪽이 다 열려 있는 균형점.</b></div>
+    <details class="more"><summary>자세히 보기 - 왜 한국이 아니라 미국(NYSE)에 상장했나</summary><div class="body">
+      <p>· <b>차등의결권(복수의결권) - 가장 결정적:</b> 클래스B 주식이 클래스A의 29배 의결권. 김범석 의장은 낮은 지분으로도 경영권을 확실히 쥔다(현재 의결권 73.3%). 한국 증시는 (당시) 창업자 차등의결권을 인정하지 않아 미국행의 핵심 이유로 꼽힌다.</p>
+      <p>· <b>밸류에이션 - 적자 성장주 평가:</b> 미국은 적자라도 고성장 기업을 매출·성장성 기준(아마존형)으로 높게 평가. 당시 대규모 적자였던 쿠팡엔 코스피 요건·평가가 불리, 뉴욕에선 30~50조 기업가치 기대.</p>
+      <p>· <b>처음부터 미국 구조:</b> 모회사를 미 델라웨어에 두고 설계. 소프트뱅크 등 글로벌 투자자의 대규모·유동성 있는 회수 시장도 요인.</p>
+      <p class="faint">출처: <a href="https://www.newspim.com/news/view/20210216001060" target="_blank">뉴스핌 (2021)</a> · <a href="https://www.mediatoday.co.kr/news/articleView.html?idxno=212019" target="_blank">미디어오늘 (2021)</a> · <a href="https://www.sisain.co.kr/news/articleView.html?idxno=43975" target="_blank">시사IN (2021)</a></p>
+    </div></details>
+    <div class="src">출처: <a href="https://www.sec.gov/Archives/edgar/data/1834584/000183458426000024/cpng-20251231.htm" target="_blank">Coupang FY2025 10-K, SEC (2026)</a> · <a href="https://kr.investing.com/equities/coupang-llc" target="_blank">Investing.com (2026)</a> · <a href="https://stockanalysis.com/stocks/cpng/" target="_blank">stockanalysis (2026)</a></div>
+  </div>
+</section>
+
+<!-- NEW. 지분·지배구조 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Ownership</div>
+    <h2>지분 구조 - 최대주주와 '지배자'가 다르다</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>차등의결권 탓에 <b style="color:var(--gd)">경제적 지분과 의결권이 완전히 분리</b> - 최대주주는 소프트뱅크(17.35%)지만, 회사를 지배하는 건 의결권 74%의 김범석이다.</div>
+    <div class="tblw"><table>
+      <tr><th>주주</th><th>지분(주식 수)</th><th>의결권</th><th>비고</th></tr>
+      <tr><td><b>김범석 의장</b></td><td class="num">약 8.7%</td><td class="num" style="color:var(--gd)"><b>약 74.3%</b></td><td>Class B(1주=29표) 100% 보유 - 낮은 지분으로 지배</td></tr>
+      <tr><td><b>소프트뱅크 (SB인베스트먼트)</b></td><td class="num">17.35% (최대주주)</td><td class="num" style="color:var(--dn)">약 4.6%</td><td>IPO 직후 37% → 4년 만에 17%로 축소(약 2.3조 매각) = 오버행</td></tr>
+      <tr><td>베일리기포드</td><td class="num">9.01%</td><td class="num">-</td><td>Class A 기관투자자</td></tr>
+      <tr><td>모건스탠리 / 블랙록</td><td class="num">4.08% / 3.85%</td><td class="num">-</td><td>Class A 기관투자자</td></tr>
+    </table></div>
+    <div class="callout"><b>양면성:</b> 창업자 지배력은 빠른 실행(물류 올인)의 원천이지만, <b>이사회 견제가 약하고</b>(사외이사 중심이나 실효성 논란) 창업자 이탈 시 의결권 재편(Class B는 보통주 자동 전환) 리스크. 소프트뱅크의 지분 축소는 수급 오버행으로 남아 있다.</div>
+    <div class="src">출처: <a href="https://www.kmib.co.kr/article/view.asp?arcid=1768206176" target="_blank">국민일보 (2026)</a> · <a href="https://m.thebell.co.kr/m/newsview.asp?svccode=00&newskey=202601222130333680102648" target="_blank">더벨 (2026)</a> · <a href="https://news.nate.com/view/20251202n34902" target="_blank">네이트·마켓파워 (2025)</a> · <a href="https://www.asiae.co.kr/article/2025082520003906146" target="_blank">아시아경제 (2025)</a></div>
+  </div>
+</section>
+
+<!-- 9. 연혁 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · History</div>
+    <h2>연혁 - 투자 판단에 의미 있는 사건만</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>소셜커머스로 시작해 <b style="color:var(--gd)">물류 회사로 피벗 → 첫 흑자(2023) → 데이터 유출(2025)</b>까지, 해자와 악재가 모두 이 타임라인에 있다.</div>
+    <div class="tl">
+      <div class="ev"><span class="yr">2010</span><div class="tt">창업</div><div class="ds">소셜커머스로 시작 → 직매입·물류 회사로 피벗</div></div>
+      <div class="ev"><span class="yr">2014</span><div class="tt">로켓배송 개시</div><div class="ds">자체 물류 직배송 - 오늘의 해자가 시작된 해</div></div>
+      <div class="ev"><span class="yr">2021.3</span><div class="tt">뉴욕증시 상장</div><div class="ds">같은 해 물류 투자 확대로 최대 적자(-$1.5B)</div></div>
+      <div class="ev"><span class="yr">2022→2023</span><div class="tt">체질 전환</div><div class="ds">조정 EBITDA 흑자 전환(2022) → 첫 연간 흑자(2023)</div></div>
+      <div class="ev"><span class="yr">2024</span><div class="tt">확장기</div><div class="ds">파페치 인수 · 와우 멤버십 7,890원 인상 · 대만 가속</div></div>
+      <div class="ev"><span class="yr">2025 4Q</span><div class="tt">데이터 유출 사고</div><div class="ds">약 3,370만 계정 무단접근 - 주가 급락의 방아쇠</div></div>
+      <div class="ev"><span class="yr">2026.6</span><div class="tt">과징금 확정</div><div class="ds">개인정보위 ₩6,247억(약 $410M, 역대 최대) - 우려(약 1조)보다 낮아 발표 후 +7% 반등</div></div>
+    </div>
+    <div class="src">출처: <a href="https://www.sec.gov/Archives/edgar/data/1834584/000183458426000024/cpng-20251231.htm" target="_blank">Coupang FY2025 10-K, SEC (2026)</a> · <a href="https://news.nate.com/view/20251202n34902" target="_blank">네이트·마켓파워 (2025)</a> · <a href="https://stockanalysis.com/stocks/cpng/revenue/" target="_blank">stockanalysis·TheFly (2026)</a></div>
+  </div>
+</section>
+
+<!-- 10. 사업 모델 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Business Model</div>
+    <h2>사업 모델 - 오픈마켓이 아니라 '물류 회사'</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>쿠팡은 쇼핑몰이 아니라 물류회사다. 저마진 리테일 위에 <b style="color:var(--gd)">고마진(광고·멤버십)을 쌓아 이익률을 올리는 아마존 공식</b> - 이 전환 속도가 투자 포인트.</div>
+    <div class="tblw"><table>
+      <tr><th>수익원</th><th>내용</th><th>마진 추정</th><th>이유</th></tr>
+      <tr><td><b>① 직매입 (1P)</b></td><td>직접 매입 후 판매 - 매출 절대 비중</td><td class="num">낮음</td><td>리테일 특성상 원가율 높음</td></tr>
+      <tr><td><b>② 마켓플레이스 (3P)</b></td><td>판매자 수수료 + 로켓그로스(풀필먼트 대행)</td><td class="num">중간</td><td>재고 부담 없이 수수료 수취</td></tr>
+      <tr><td><b>③ 광고</b></td><td>검색 상단 노출 판매(리테일 미디어)</td><td class="num" style="color:var(--gd)">매우 높음</td><td>추가 원가 거의 없는 트래픽 수익화</td></tr>
+      <tr><td><b>④ 와우 멤버십</b></td><td>월 7,890원 구독 (무료배송·이츠 무료배달·플레이)</td><td class="num" style="color:var(--gd)">높음</td><td>반복 매출 + 락인. 연 97만 원 절약 소구</td></tr>
+      <tr><td><b>⑤ 신사업</b></td><td>이츠 · 플레이 · 핀테크 · 파페치 · 대만</td><td class="num" style="color:var(--dn)">적자</td><td>성장 투자 단계 - 이익의 발목이자 옵션</td></tr>
+    </table></div>
+    <div class="callout">아마존 공식: 저마진 리테일로 고객을 묶고 → <b>고마진(광고·수수료·멤버십) 비중을 키워 이익률을 끌어올린다.</b> 쿠팡 투자의 본질 = 이 전환 속도에 대한 베팅.</div>
+    <details class="more"><summary>자세히 보기 - 부문 구분과 각 신사업 현황</summary><div class="body">
+      <p>공시 기준 2개 부문: <b>Product Commerce</b>(리테일+마켓플레이스+광고+로켓프레시)와 <b>Developing Offerings</b>(이츠·플레이·핀테크·파페치·대만).</p>
+      <p>· 쿠팡이츠 - MAU 1,352만, 배달앱 2위(배민 2,451만 추격). 와우 무료배달 시너지 - <a href="https://platum.kr/archives/288323" target="_blank">플래텀 (2026)</a></p>
+      <p>· 파페치 - 매출 약 $2B 럭셔리 마켓플레이스 인수, 턴어라운드 과제 - <a href="https://www.shippingnewsnet.com/news/articleView.html?idxno=68139" target="_blank">쉬핑뉴스넷 (2025)</a></p>
+      <p>· 대만 - 로켓배송 이식, 해외 매출 +31% 성장(적자 동반 확대) - <a href="http://www.m-i.kr/news/articleView.html?idxno=1307271" target="_blank">매일일보 (2025)</a></p>
+      <p>· 와우 멤버십 - 2024.4 월 7,890원으로 인상, 회원 연평균 약 97만 원 절약 혜택(회사 발표) - <a href="https://news.coupang.com/archives/38866/" target="_blank">쿠팡 뉴스룸 (2024)</a></p>
+    </div></details>
+  </div>
+</section>
+
+<!-- 11. 딥다이브① 우버×배민 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Deep Dive ①</div>
+    <h2>속보급 변수 - 우버가 배민을 품는다</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>발표 열흘 전 터진 뉴스. 배민의 새 주인 = 우버 - 이츠에겐 <b style="color:var(--gd)">단기(~2027) 기회, 중기 위협</b>이다.</div>
+    <p class="lead">2026.7.16, 우버가 배민 모회사 딜리버리히어로(DH)를 약 $148억(약 22조)에 인수 발표. 국내 배달 시장의 판이 바뀐다.</p>
+    <div class="grid g3">
+      <div class="card"><div class="lbl">딜 구조</div><div class="big" style="font-size:17px;padding-top:2px">DH 통째 인수</div><p>배민은 우버 '손자회사'로. 한국은 별도 매각 대상 제외 = 우버가 직접 보유 의사</p></div>
+      <div class="card"><div class="lbl">완료 시점</div><div class="big" style="font-size:17px;padding-top:2px">2027 하반기 목표</div><p>규제 승인 필요. 그때까지 배민은 독립 운영</p></div>
+      <div class="card"><div class="lbl">우버의 무기</div><div class="big" style="font-size:17px;padding-top:2px">FCF $100억</div><p>모빌리티×배달 결합 구독 - 동시 이용 고객 거래액 약 3배</p></div>
+    </div>
+    <h3>점유율 전황 - 이츠는 이미 추격 중이었다</h3>
+    <div class="tblw"><table>
+      <tr><th>지표</th><th>배달의민족</th><th style="color:var(--rk)">쿠팡이츠</th></tr>
+      <tr><td>점유율 추이</td><td class="num">65% → 54~56%</td><td class="num" style="color:var(--rk)">11%(23) → 23%(24) → 29%(25~26)</td></tr>
+      <tr><td>이용자</td><td class="num">2,245만 → 2,260만 (정체)</td><td class="num" style="color:var(--rk)">553만 → 1,136만 (2배+)</td></tr>
+      <tr><td>무기</td><td>가맹점 수 · 배민클럽</td><td>와우 멤버십 무료배달 + 쇼핑·OTT 번들</td></tr>
+    </table></div>
+    <div class="callout"><b>해석:</b> ① 딜 완료 전(~2027)은 배민의 주인 교체 어수선기 - <b>이츠에 유리한 공백기</b>. ② 완료 후엔 우버의 자금력·택시 결합이 들어와 <b>경쟁 강도 상승 = 이츠 마케팅비 부담</b>. "신사업 적자 축소" 스토리의 최대 외부 변수.</div>
+    <div class="src">출처: <a href="https://biz.heraldcorp.com/article/10811374" target="_blank">헤럴드경제 (2026.7)</a> · <a href="https://zdnet.co.kr/view/?no=20260716152156" target="_blank">ZDNet Korea (2026.7)</a> · <a href="https://byline.network/2026/07/21_218737/" target="_blank">바이라인네트워크 (2026.7)</a> · <a href="https://www.khan.co.kr/article/202607171728001" target="_blank">경향신문 (2026.7)</a></div>
+  </div>
+</section>
+
+<!-- 12. 딥다이브② 플레이·대만 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Deep Dive ②</div>
+    <h2>플레이 · 대만 - 신사업의 두 축</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>플레이는 <b style="color:var(--gd)">광고 인벤토리·와우 락인</b>으로 본업에 간접 기여, 대만은 <b style="color:var(--gd)">"이츠 복제"가 아니라 "로켓배송 복제"</b>로 봐야 한다.</div>
+    <h3>쿠팡플레이 - 국내 OTT 확고한 2위 (2026.5 MAU 점유율)</h3>
+    <div class="tblw"><table>
+      <tr><th>OTT</th><th>넷플릭스</th><th style="color:var(--rk)">쿠팡플레이</th><th>티빙</th><th>디즈니+ / 웨이브</th></tr>
+      <tr><td>점유율</td><td class="num">37.8% (1위)</td><td class="num" style="color:var(--rk)"><b>24.4% (2위)</b></td><td class="num">17.8%</td><td class="num">6.7% / 6.1%</td></tr>
+      <tr><td>비고</td><td>총 시청시간의 54% 독식</td><td>4월 MAU 910만 · 광고 무료 전환으로 급성장 · HBO 독점</td><td>KBO 독점(~2031)</td><td>-</td></tr>
+    </table></div>
+    <p class="dim" style="font-size:13px;margin:8px 0 4px">해석: 플레이 자체는 돈을 못 벌지만, ① 와우 멤버십 락인 ② 광고 기반 무료 전환 = <b style="color:var(--fg)">광고(고마진) 인벤토리 확장</b>이라는 두 경로로 본업 가치에 기여.</p>
+    <h3>대만 - 배달은 좁고, 커머스가 본류</h3>
+    <div class="tblw"><table>
+      <tr><td style="width:130px"><b>배달 시장 구도</b></td><td>우버이츠 48% vs 푸드판다 52% 양강. 우버의 푸드판다 대만 인수($950M)는 "90% 독점" 사유로 공정위 불허(2024.12) → <b>2026.3 그랩이 $600M에 인수</b> → 우버 vs 그랩 자본 대결</td></tr>
+      <tr><td><b>쿠팡의 위치</b></td><td>2021년 타이베이 10분 퀵커머스 실험 이력. 현재 본류는 <b>로켓배송(커머스)</b>. 음식배달 직접 진출은 틈이 좁아짐</td></tr>
+      <tr><td><b>언제쯤 괜찮나</b></td><td>한국 로켓배송 2014 개시 → 2022 EBITDA 흑자까지 <b>8년</b>. 대만은 2020년대 말 손익 가시화가 현실적 가늠자. 그 전까진 "매출 성장률 vs 적자 폭"으로 중간 채점</td></tr>
+    </table></div>
+    <div class="src">출처: OTT <a href="https://www.newsspace.kr/news/article.html?no=14459" target="_blank">뉴스스페이스·와이즈앱 (2026.6)</a> · <a href="https://www.inews24.com/view/1965500" target="_blank">아이뉴스24·모바일인덱스 (2026.5)</a> · 대만 <a href="https://techcrunch.com/2026/03/23/grab-to-buy-foodpanda-taiwan-from-delivery-hero-for-600-million/" target="_blank">TechCrunch (2026.3)</a> · <a href="https://www.taipeitimes.com/News/front/archives/2025/03/13/2003833341" target="_blank">Taipei Times (2025.3)</a></div>
+  </div>
+</section>
+
+<!-- 13. 딥다이브② 주가 영향 매트릭스 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Deep Dive ②</div>
+    <h2>주가에 얼마나 중요한가 - 영향 매트릭스</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>신사업이 주가에 닿는 경로는 결국 하나 - <b style="color:var(--gd)">Developing 적자(-$995M)가 줄어드는 속도</b>. 나머지는 그 속도의 가감 요인.</div>
+    <div class="grid g3" style="margin:6px 0 4px">
+      <div class="card"><div class="lbl">본업 매출 비중</div><div class="big r">86%</div><p>$29.6B / $34.5B - 주가의 몸통</p></div>
+      <div class="card"><div class="lbl">본업 EBITDA</div><div class="big r">+$2.5B</div><p>전사 이익의 전부를 담당</p></div>
+      <div class="card"><div class="lbl">신사업 합계</div><div class="big d">14% · -$995M</div><p>주가엔 "적자 축소 속도"로만 반영</p></div>
+    </div>
+    <div class="tblw"><table>
+      <tr><th>신사업</th><th>주가 영향도</th><th>본격 반영 시점</th><th>관찰 지표</th></tr>
+      <tr><td><b>이츠 (×우버·배민)</b></td><td class="num" style="color:var(--rk)">중~높음</td><td class="num">2027H2 딜 완료 전후</td><td>배민-이츠 MAU 갭, 프로모션 강도, 공정위 심사</td></tr>
+      <tr><td><b>대만</b></td><td class="num" style="color:var(--rk)">중 (성장 옵션)</td><td class="num">2027~ 중간 채점</td><td>해외 매출 성장률 vs Developing 적자 폭</td></tr>
+      <tr><td><b>플레이</b></td><td class="num">낮~중</td><td class="num">상시 (간접)</td><td>광고 매출 성장, 와우 이탈률</td></tr>
+      <tr><td><b>파페치·핀테크</b></td><td class="num">낮~중</td><td class="num">분기 실적</td><td>파페치 턴어라운드 여부</td></tr>
+    </table></div>
+    <div class="callout">결론: 우버·배민 딜은 적자 축소 속도를 <b>늦출 수 있는</b> 변수, 대만·광고는 <b>높일 수 있는</b> 변수. 무엇을 얼마나 지켜볼지는 이 표가 우선순위를 정해준다.</div>
+    <div class="src">출처: <a href="https://www.stocktitan.net/sec-filings/CPNG/8-k-coupang-inc-reports-material-event-c3c4db30ce3d.html" target="_blank">Coupang 8-K·StockTitan (2026)</a> · <a href="http://www.m-i.kr/news/articleView.html?idxno=1307271" target="_blank">매일일보 (2025)</a></div>
+  </div>
+</section>
+
+<!-- 14. 딥다이브② 시점별 캘린더 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Calendar</div>
+    <h2>시점별 대비 캘린더 - 언제 어떤 소식을</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>다음 사이클의 <b style="color:var(--gd)">최대 분기점은 8월 4일 2분기 실적</b>. 그 뒤로 심사·실적·딜 클로징이 순서대로 대기 중이다.</div>
+    <div class="tblw"><table>
+      <tr><th style="width:130px">시점</th><th>대비할 소식</th><th>주가 방향 가늠</th></tr>
+      <tr><td class="num" style="color:var(--gd)"><b>2026.8.4</b></td><td>2Q 실적 - 과징금 비용 반영 분기. 고객 반등·바우처 후 마진·가이던스 유지 확인</td><td>이번 사이클 최대 분기점</td></tr>
+      <tr><td class="num">2026 하반기</td><td>우버-배민 공정위 심사 개시 · CLSA가 본 리레이팅 구간(2H26) 진입 여부</td><td>심사 조건부·기대 선반영 가능</td></tr>
+      <tr><td class="num">2026.11 / 2027.2</td><td>3Q·연간 실적 - "내년 마진 확장 재개" 약속의 검증</td><td>약속 이행 시 리레이팅 근거</td></tr>
+      <tr><td class="num">2027 하반기</td><td>우버-배민 딜 클로징 - 이츠 경쟁 국면 전환 + 로켓배송 전국 100% 목표 해</td><td>공백기 종료 = 경쟁비용 재점검</td></tr>
+      <tr><td class="num">2020년대 말</td><td>대만 손익 가시화 가늠 시점 (한국 8년 궤적 대입)</td><td>장기 옵션 개화 여부</td></tr>
+    </table></div>
+    <div class="callout">결론: 신사업이 주가를 움직이는 경로는 결국 하나 - <b>Developing Offerings 적자(-$995M)가 줄어드는 속도</b>. 이 캘린더는 그 속도를 확인하는 체크 지점들이다.</div>
+  </div>
+</section>
+
+<!-- 15. 해자 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 3 · Moat</div>
+    <h2>해자 - 돈으로 단기에 못 베끼는 것</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>6.2조 물류망이 만든 <b style="color:var(--gd)">재구매율 83.8%</b> - 경쟁사가 돈으로 단기간에 복제할 수 없는 자산.</div>
+    <div class="grid g3" style="margin-top:4px">
+      <div class="card"><div class="lbl">누적 물류 투자</div><div class="big r">6.2조+</div><p>전국 30개 지역 100여 물류센터 · 부지 511만㎡(축구장 700개) · 추가 3조+ 계획</p></div>
+      <div class="card"><div class="lbl">쿠세권</div><div class="big r">70%</div><p>260개 시군구 중 182개 로켓배송 → 2027년 사실상 전국 100% 목표</p></div>
+      <div class="card"><div class="lbl">직고용</div><div class="big r">약 8만 명</div><p>배송·물류 인력 직접 고용 - 품질 통제의 기반</p></div>
+    </div>
+    <div class="chart-box">
+      <div class="chead"><h4>충성도의 격차 - 재구매율 (%)</h4></div>
+      <div class="cwrap xs"><canvas id="chLoyal"></canvas></div>
+      <div class="src">알리익스프레스는 국내 카드결제액 첫 역성장(-19.9%) - C커머스 위협 둔화 · 출처: <a href="http://www.m-i.kr/news/articleView.html?idxno=1307271" target="_blank">매일일보 (2025)</a></div>
+    </div>
+    <details class="more"><summary>자세히 보기 - 물류 인프라 수치의 출처</summary><div class="body">
+      <p>· 물류망 6조 2,000억+ 투입, 부지 511만㎡, 인구 70%가 물류센터 10분 거리 - <a href="https://biz.heraldcorp.com/article/3339724" target="_blank">헤럴드경제 (2024)</a></p>
+      <p>· 신규 물류센터 7,240억 투자 등 지속 증설 - <a href="https://dealsite.co.kr/articles/115985" target="_blank">딜사이트 (2024)</a></p>
+      <p>· 2027년까지 로켓배송 전국 확대 계획 - <a href="https://www.esgeconomy.com/news/articleView.html?idxno=7804" target="_blank">ESG경제 (2024)</a></p>
+      <p>· 재구매율 쿠팡 83.8% vs 알리 52.6% vs 테무 50% - <a href="http://www.m-i.kr/news/articleView.html?idxno=1307271" target="_blank">매일일보 (2025)</a></p>
+    </div></details>
+  </div>
+</section>
+
+<!-- 16. 디바이더 §4 -->
+<section class="slide divider">
+  <div class="slide-body">
+    <div class="road">
+      <div class="step done"><div class="n">PART 1</div><div class="t">도입</div><div class="s">주가·질문</div></div>
+      <div class="step done"><div class="n">PART 2</div><div class="t">왜 지금</div><div class="s">시장 국면</div></div>
+      <div class="step done"><div class="n">PART 3</div><div class="t">회사</div><div class="s">사업·해자·신사업</div></div>
+      <div class="step on"><div class="n">PART 4</div><div class="t">재무</div><div class="s">숫자로 확인</div></div>
+      <div class="step"><div class="n">PART 5</div><div class="t">리스크</div><div class="s">왜 반토막인가</div></div>
+      <div class="step"><div class="n">PART 6</div><div class="t">전략</div><div class="s">사도 되나</div></div>
+    </div>
+    <div class="kicker">PART 4 · Q1 회사는 멀쩡한가</div>
+    <h1>말이 아니라 숫자로</h1>
+    <p class="lead" style="font-size:16px;margin-top:14px">사업이 좋다는 건 봤다. 이제 <b style="color:var(--fg)">6년 재무</b>로 "체질 전환이 끝난 회사"인지, 본업 흑자가 진짜인지 확인한다.</p>
+  </div>
+</section>
+
+<!-- 17. 재무① 차트 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 4 · Financials ①</div>
+    <h2>재무제표 6년 - 적자 감수 투자 → 흑자 정착</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>매출 5년 3배 + 적자 → 흑자 전환 완료. <b style="color:var(--gd)">"체질 전환이 끝난 회사"</b>라는 게 6년 재무의 결론.</div>
+    <div class="chart-box" style="flex:1;min-height:0;display:flex;flex-direction:column">
+      <div class="chead"><h4>연간 매출(막대, $B) · 순이익(선, $M) - 2020~2025</h4></div>
+      <div class="cwrap" style="flex:1;min-height:0"><canvas id="chAnnual"></canvas></div>
+      <div class="src">출처: <a href="https://www.sec.gov/Archives/edgar/data/1834584/000183458426000024/cpng-20251231.htm" target="_blank">SEC 10-K (2026)</a> · <a href="https://www.macrotrends.net/stocks/charts/CPNG/coupang/net-income" target="_blank">MacroTrends (2026)</a> · <a href="https://stockanalysis.com/stocks/cpng/revenue/" target="_blank">stockanalysis.com (2026)</a></div>
+    </div>
+    <div class="callout">읽는 법: 매출은 5년 만에 약 3배. 순이익은 "일부러 적자를 파며 물류에 투자 → 2022년부터 회수" 궤적. 자세한 연도별 수치는 다음 장.</div>
+  </div>
+</section>
+
+<!-- 18. 재무① 연도표 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 4 · Financials ①</div>
+    <h2>연도별 표 - 발표 중 이 표로 설명</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span><b style="color:var(--gd)">2023년 흑자는 일회성 세금혜택(약 $895M)이 큼</b> - 본업 체력은 2024~25년 수치로 판단하는 게 정직하다.</div>
+    <div class="tblw"><table>
+      <tr><th>연도</th><th>매출</th><th>순이익</th><th>메모</th></tr>
+      <tr><td class="num">2020</td><td class="num">$12.0B</td><td class="num" style="color:var(--dn)">-$556M</td><td>코로나 특수 성장, 대규모 적자</td></tr>
+      <tr><td class="num">2021</td><td class="num">$18.4B</td><td class="num" style="color:var(--dn)">-$1,543M</td><td>상장 + 물류 투자 피크 = 최대 적자</td></tr>
+      <tr><td class="num">2022</td><td class="num">$20.6B</td><td class="num" style="color:var(--dn)">-$92M</td><td>적자 급감, EBITDA 흑자 전환</td></tr>
+      <tr><td class="num">2023</td><td class="num">$24.4B</td><td class="num" style="color:var(--gd)">+$1,360M</td><td>첫 흑자 - 단 일회성 세금혜택 약 $895M 포함 ⚠</td></tr>
+      <tr><td class="num">2024</td><td class="num">$30.3B</td><td class="num" style="color:var(--gd)">+$154M</td><td>이익 정상화 · 파페치 인수 반영</td></tr>
+      <tr><td class="num">2025</td><td class="num">$34.5B</td><td class="num" style="color:var(--gd)">+$214M</td><td>매출 사상 최대 (+14%)</td></tr>
+    </table></div>
+    <div class="callout">한 문장: 매출은 꾸준히 우상향, 이익은 "투자기 적자 → 회수기 흑자" - <b>2024~25년 흑자가 본업의 진짜 체력이다.</b></div>
+    <div class="src">출처: <a href="https://finance.yahoo.com/quote/CPNG/financials/" target="_blank">Yahoo Finance·SEC (2026)</a> · <a href="https://stockanalysis.com/stocks/cpng/revenue/" target="_blank">stockanalysis.com (2026)</a> · <a href="https://www.macrotrends.net/stocks/charts/CPNG/coupang/net-income" target="_blank">MacroTrends (2026)</a></div>
+  </div>
+</section>
+
+<!-- 19. 재무② 부문 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 4 · Financials ②</div>
+    <h2>수익성 구조 - 본업 흑자 vs 신사업 적자</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>본업이 연 <b style="color:var(--gd)">+$2.5B</b>을 벌고 신사업이 <b style="color:var(--dn)">-$1B</b>을 태운다 - 적자가 줄어드는 순간 이익이 계단식으로 뛴다.</div>
+    <div class="chart-box">
+      <div class="chead"><h4>부문별 (2025)</h4></div>
+      <div class="cwrap xs"><canvas id="chSeg"></canvas></div>
+      <div class="src">출처: <a href="https://www.stocktitan.net/sec-filings/CPNG/8-k-coupang-inc-reports-material-event-c3c4db30ce3d.html" target="_blank">Coupang 8-K·StockTitan (2026)</a></div>
+    </div>
+    <div class="grid g4">
+      <div class="card"><div class="lbl">매출총이익률</div><div class="big">29.4%</div><p>2024년 29.2% → 개선 지속</p></div>
+      <div class="card"><div class="lbl">조정 EBITDA</div><div class="big">$1.49B</div><p>마진 4.3% - 신사업 적자가 상쇄 중</p></div>
+      <div class="card"><div class="lbl">본업 EBITDA 마진</div><div class="big r">8.4%</div><p>Product Commerce +$2.5B</p></div>
+      <div class="card"><div class="lbl">잉여현금흐름</div><div class="big">$527M</div><p>흑자 유지 · 투자로 감소 추세</p></div>
+    </div>
+    <div class="callout">핵심 문장: <b>"본업(매출 $29.6B)이 연 $2.5B을 벌고, 신사업(매출 $4.9B)이 $1B 가까이 태운다."</b> 신사업 적자가 줄면 전사 이익이 계단식으로 뛰는 구조 - 관전 포인트 1번.</div>
+  </div>
+</section>
+
+<!-- 20. 재무② 투자지표 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 4 · Valuation Metrics</div>
+    <h2>핵심 투자지표 - 계산 근거까지</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>PER 131배는 <b style="color:var(--gd)">의도된 저마진 단계의 함정 지표</b> - 단독 사용 금지. PSR 0.8배와 부문 EBITDA로 봐야 한다.</div>
+    <div class="tblw"><table>
+      <tr><th>지표</th><th>값</th><th>계산 근거</th><th>해석</th></tr>
+      <tr><td><b>PER (TTM)</b></td><td class="num" style="color:var(--rk)">약 131배</td><td class="num">시총 $28B ÷ 순이익 $214M</td><td>리포트별 130~186배. 저마진 단계라 왜곡 큼 - 단독 사용 금지</td></tr>
+      <tr><td><b>PBR</b></td><td class="num">약 6.8배 ※</td><td class="num">시총 ÷ 자본 $4.10B (2024말)</td><td>자본이 얇아 높게 나옴 (적자 누적 이력)</td></tr>
+      <tr><td><b>PSR</b></td><td class="num" style="color:var(--gd)">약 0.8배</td><td class="num">시총 ÷ 매출 $34.5B</td><td>매출 기준으론 저렴 - 아마존형 평가의 핵심</td></tr>
+      <tr><td><b>EV/EBITDA</b></td><td class="num">약 19배 ※</td><td class="num">시총 ÷ 조정EBITDA $1.49B (근사)</td><td>이익 정상화 시 빠르게 하락하는 구조</td></tr>
+      <tr><td><b>ROE</b></td><td class="num">약 5% ※</td><td class="num">순이익 $214M ÷ 자본 $4.10B</td><td>아직 낮음 = 이익 레버리지가 남아있다는 뜻</td></tr>
+      <tr><td><b>배당수익률</b></td><td class="num">0%</td><td class="num">배당 없음</td><td>자사주 매입으로 환원 (3Q25 $81M)</td></tr>
+    </table></div>
+    <div class="src">※ 표시는 2024말 재무상태 기준 근사 계산값 - 발표 전 최신 10-Q로 재확인 권장 · 출처: <a href="https://www.sec.gov/Archives/edgar/data/1834584/000183458426000024/cpng-20251231.htm" target="_blank">SEC 10-K (2026)</a> · 자본·자산 <a href="https://en.wikipedia.org/wiki/Coupang" target="_blank">Wikipedia (2024 총자산 $15.3B·자본 $4.10B·영업이익 $436M)</a> · <a href="https://www.stocktitan.net/sec-filings/CPNG/8-k-coupang-inc-reports-material-event-c3c4db30ce3d.html" target="_blank">StockTitan (2026)</a></div>
+  </div>
+</section>
+
+<!-- 21. 디바이더 §5 -->
+<section class="slide divider">
+  <div class="slide-body">
+    <div class="road">
+      <div class="step done"><div class="n">PART 1</div><div class="t">도입</div><div class="s">주가·질문</div></div>
+      <div class="step done"><div class="n">PART 2</div><div class="t">왜 지금</div><div class="s">시장 국면</div></div>
+      <div class="step done"><div class="n">PART 3</div><div class="t">회사</div><div class="s">사업·해자·신사업</div></div>
+      <div class="step done"><div class="n">PART 4</div><div class="t">재무</div><div class="s">숫자로 확인</div></div>
+      <div class="step on"><div class="n">PART 5</div><div class="t">리스크</div><div class="s">왜 반토막인가</div></div>
+      <div class="step"><div class="n">PART 6</div><div class="t">전략</div><div class="s">사도 되나</div></div>
+    </div>
+    <div class="kicker">PART 5 · Q2 주가는 왜 반토막인가</div>
+    <h1>본업은 멀쩡한데,<br>주가는 왜 반토막일까</h1>
+    <p class="lead" style="font-size:16px;margin-top:14px">그 답을 <b style="color:var(--fg)">분기 실적·리스크·경쟁</b>에서 찾는다. 무너진 건 사업이 아니라 분기 이익이라는 걸 확인한다.</p>
+  </div>
+</section>
+
+<!-- NEW. 데이터 유출 사고 정밀 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 5 · Data Breach</div>
+    <h2>반토막의 방아쇠 - 데이터 유출 사고 정밀 해부</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>회원 <b style="color:var(--dn)">3,322만 명</b> 유출(활성고객 수를 넘는 규모)에 <b style="color:var(--gd)">역대 최대 과징금 6,247억</b> - SK텔레콤 유심 해킹의 5배다.</div>
+    <div class="tblw"><table>
+      <tr><th style="width:110px">구분</th><th>내용</th></tr>
+      <tr><td><b>유출 규모</b></td><td>회원 <b>3,322만 명</b>(계정 기준, 활성고객보다 많음) + 비회원 최소 433만 명(전화번호) · 배송지 정보 총 6,398만 건. 통상 "3,370만 계정"으로 요약</td></tr>
+      <tr><td><b>원인</b></td><td><b>전직 직원</b>이 대체 인증 서명키로 위조 인증토큰을 생성 - 서명키 관리·접근통제 미흡. 유출 정보: 이름·이메일·배송지 주소·전화번호 (<b>결제정보는 보호됨</b>)</td></tr>
+      <tr><td><b>추가 위반</b></td><td>쿠팡파트너스가 회원 1,117만 명의 타사 웹·앱 방문기록을 무단 수집</td></tr>
+    </table></div>
+    <div class="tblw" style="margin-top:8px"><table>
+      <tr><th>과징금 (2026.6.11 개인정보위)</th><th>금액</th><th>비교·후속</th></tr>
+      <tr><td>쿠팡 (안전조치 위반 4,235.8억 + 파트너스 무단수집 2,011.1억)</td><td class="num" style="color:var(--dn)"><b>6,246.8억</b></td><td rowspan="2" style="vertical-align:middle">종전 최대 <b>SK텔레콤 유심 해킹 1,348억</b>의 <b>약 5배</b> · 우려(약 1조)의 60% → 오버행 해소로 +7% 반등</td></tr>
+      <tr><td>자회사 CFS + 과태료</td><td class="num">2.48억 + 1,680만</td></tr>
+    </table></div>
+    <div class="callout"><b>국회·소송:</b> 김범석 의장은 <b>국정감사 2회 + 12월 과방위 청문회 모두 불출석</b>("해외 거주" 사유) → 과방위·정무위가 국회증언감정법 위반으로 <b>검찰 고발</b>. 미국선 피해자 <b>집단소송(징벌적 손배)</b> 제기 - 과징금은 확정됐지만 소송·경영진 리스크는 진행형.</div>
+    <div class="src">출처: <a href="https://www.hankyung.com/article/2026061115121" target="_blank">한국경제 (2026.6)</a> · <a href="https://www.mstoday.co.kr/news/articleView.html?idxno=101829" target="_blank">MS TODAY (2026.6)</a> · <a href="https://m.boannews.com/html/detail.html?idx=141052" target="_blank">보안뉴스 (2026)</a> · <a href="https://www.khan.co.kr/article/202512281050011" target="_blank">경향신문 (2025.12)</a> · <a href="https://www.hankookilbo.com/News/Read/A2025121914370000930" target="_blank">한국일보 (2025.12)</a></div>
+  </div>
+</section>
+
+<!-- 22. 분기 3Q vs 4Q -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 5 · Quarterly</div>
+    <h2>4Q 쇼크 해부 - 무엇이 무너졌나</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>무너진 건 분기 이익이지 사업이 아니다 - <b style="color:var(--gd)">사고 비용이 이익을 삼켰을 뿐, 고객 기반과 본업 마진은 견조.</b></div>
+    <div class="grid g2" style="margin-top:4px">
+      <div class="card" style="border-top:3px solid var(--nv)"><div class="lbl">3Q25 - 유출 이전</div>
+        <ul><li>영업이익 <span class="mono gd">$162M</span> · 순이익 $95M</li><li>활성고객 2,470만 (+10% YoY)</li><li>자사주 매입 약 $81M</li></ul>
+        <p class="dim" style="font-size:13px;margin-top:6px">→ 본업 지표는 견조했다</p></div>
+      <div class="card" style="border-top:3px solid var(--dn)"><div class="lbl">4Q25 - 유출 이후</div>
+        <ul class="bear"><li>영업이익 <span class="mono dn">$8M</span> (전년 $312M)</li><li>순손실 -$26M</li><li>데이터 유출 대응 비용 + 신사업 적자 중첩</li></ul>
+        <p class="dim" style="font-size:13px;margin-top:6px">→ 사고 비용이 이익을 삼켰다</p></div>
+    </div>
+    <div class="chart-box">
+      <div class="chead"><h4>활성고객 추이 (한국, 만 명)</h4></div>
+      <div class="cwrap xs"><canvas id="chUsers"></canvas></div>
+      <div class="src">1,811만(4Q22) → 2,100만(4Q23) → 2,470만(3Q25) · 출처: <a href="https://biz.heraldcorp.com/article/3339724" target="_blank">헤럴드경제 (2024)</a> · <a href="https://ir.aboutcoupang.com/news-events/news/news-details/2025/Coupang-Announces-Results-for-Third-Quarter-2025/default.aspx" target="_blank">Coupang IR 3Q25 (2025)</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 23. 분기 1Q26 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 5 · Quarterly</div>
+    <h2>1Q26 - 유출 여파의 실측치 (5/5 발표)</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span><b style="color:var(--dn)">1Q26 고객 수 -3% QoQ</b> - 유출 여파는 실재하며, 8/4 실적에서 회복 확인이 필요하다.</div>
+    <div class="tblw"><table>
+      <tr><th>항목</th><th>1Q26 실제</th><th>해석</th></tr>
+      <tr><td>매출</td><td class="num">$8.50B (컨센 소폭 하회)</td><td>성장은 지속, 눈높이엔 미달</td></tr>
+      <tr><td>EPS</td><td class="num" style="color:var(--dn)">-$0.15 (예상 -$0.19보단 선방)</td><td>보상 비용이 이익 잠식</td></tr>
+      <tr><td>본업 활성고객</td><td class="num" style="color:var(--dn)">2,390만 · +2% YoY, <b>-3% QoQ</b></td><td>유출 후 첫 고객 감소 - 회복 확인 필요</td></tr>
+      <tr><td>보상 바우처</td><td class="num">$1.2B 프로그램</td><td>대부분 1Q 반영, 2Q 초까지 잔여 - 마진 압박</td></tr>
+      <tr><td>회사 가이던스</td><td class="num">2Q 매출 +9~10%(cc) · EBITDA 마진 YoY -300~400bp</td><td><b>하반기 개선 → 내년 마진 확장 재개</b> 약속</td></tr>
+    </table></div>
+    <div class="callout">해석: 고객·본업 마진 훼손은 제한적이나, <b>1Q 고객 -3% QoQ는 유출 여파가 숫자로 나타난 첫 증거.</b> 8/4 실적에서 ① 고객 반등 ② 바우처 종료 후 마진 ③ "하반기 개선" 가이던스 유지 - 이 셋 확인이 다음 관문.</div>
+    <div class="src">1Q26 출처: <a href="https://www.benzinga.com/quote/CPNG/earnings" target="_blank">Benzinga Earnings (2026)</a> · <a href="https://www.tipranks.com/stocks/cpng/earnings" target="_blank">TipRanks (2026)</a></div>
+  </div>
+</section>
+
+<!-- 24. 모멘텀 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 5 · Momentum</div>
+    <h2>모멘텀 - 위로 열린 트리거들</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>다음 촉매는 <b style="color:var(--gd)">8월 4일 2분기 실적</b>. 과징금 안개는 걷혔고, 이제 숫자로 증명할 차례.</div>
+    <div class="tblw"><table>
+      <tr><th>트리거</th><th>내용</th><th>상태</th></tr>
+      <tr><td><b>① 과징금 확정</b></td><td>개인정보위 ₩6,247억(약 $410M, 역대 최대) - 우려(약 1조)보다 낮음</td><td class="num" style="color:var(--gd)">2026.6 확정 · +7% 반등</td></tr>
+      <tr><td><b>② 신사업 적자 축소</b></td><td>-$995M이 줄어드는 순간 전사 이익 레버리지</td><td class="num">2Q26 실적에서 확인</td></tr>
+      <tr><td><b>③ 고마진 믹스 확대</b></td><td>광고(리테일 미디어)·멤버십 비중 상승 = 이익률 상승</td><td class="num">구조적 진행</td></tr>
+      <tr><td><b>④ 대만 성장</b></td><td>해외 확장 매출 +31% - 제2의 한국 시도</td><td class="num">성장 지속 (적자 동반)</td></tr>
+      <tr><td><b>⑤ 자사주 매입</b></td><td>3Q25 약 $81M 집행 - 주가 방어 시그널</td><td class="num">진행 중</td></tr>
+      <tr><td><b>⑥ 물류 완성</b></td><td>2027년 로켓배송 전국화 → 지방 신규 수요</td><td class="num">2027 목표</td></tr>
+    </table></div>
+    <div class="src">출처: <a href="https://stockanalysis.com/stocks/cpng/revenue/" target="_blank">stockanalysis·TheFly (2026)</a> · <a href="https://www.stocktitan.net/sec-filings/CPNG/8-k-coupang-inc-reports-material-event-c3c4db30ce3d.html" target="_blank">StockTitan (2026)</a> · <a href="https://www.esgeconomy.com/news/articleView.html?idxno=7804" target="_blank">ESG경제 (2024)</a></div>
+  </div>
+</section>
+
+<!-- 25. 리스크 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 5 · Risk</div>
+    <h2>리스크 - 무엇이 이 주가를 만들었나</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>3대 리스크 - <b style="color:var(--dn)">유출 2차 비용 · 신사업 적자 · 우버발 경쟁 심화</b>. 이 셋이 걷히는 속도가 주가의 속도다.</div>
+    <div class="tblw"><table>
+      <tr><th>리스크</th><th>강도</th><th>내용</th></tr>
+      <tr><td><b>데이터 유출 후폭풍</b></td><td class="num" style="color:var(--dn)">높음</td><td>3,370만 계정 무단접근 - 과징금(₩6,247억)은 확정됐지만 집단소송·고객 신뢰·보안비용은 진행형</td></tr>
+      <tr><td><b>신사업 적자</b></td><td class="num" style="color:var(--dn)">높음</td><td>-$995M, 확대 중 - 축소 실패 시 이익 스토리 지연</td></tr>
+      <tr><td><b>구조적 저마진</b></td><td class="num">중</td><td>영업이익률 1~2%대 - 작은 비용 충격에도 분기 이익 급변(4Q가 실례)</td></tr>
+      <tr><td><b>규제·노동</b></td><td class="num">중</td><td>노란봉투법 · 온라인플랫폼 공정화 논의</td></tr>
+      <tr><td><b>수급 오버행</b></td><td class="num">중</td><td>소프트뱅크 지분 37%→17% 축소(약 2.3조 매각) - 추가 매도 가능성</td></tr>
+      <tr><td><b>환율</b></td><td class="num">하</td><td>달러 자산 - 지금 1,466원대 원화 강세라 신규 매수엔 유리하지만, 보유 중 원화가 더 강해지면 환산 수익률엔 마이너스</td></tr>
+    </table></div>
+    <details class="more"><summary>자세히 보기 - 지배구조 리스크와 출처</summary><div class="body">
+      <p><b>지배구조:</b> 창업자 김범석 의장이 지분 약 8.7%로 의결권 <b>73.3%</b> 보유(클래스B 29배 차등의결권). 강한 실행력의 원천이자, 견제 부재·창업자 이탈 시 의결권 재편(클래스B는 보통주 자동 전환) 리스크 - <a href="https://www.kmib.co.kr/article/view.asp?arcid=1768206176" target="_blank">국민일보 (2026)</a></p>
+      <p><b>주주 구성:</b> 소프트뱅크 SB인베스트먼트 17.35%, 베일리기포드 9.01%, 모건스탠리 4.08%, 블랙록 3.85% - <a href="https://news.nate.com/view/20251202n34902" target="_blank">네이트·마켓파워 (2025)</a> / 소프트뱅크 2025년 약 2.3조 매각 - <a href="https://www.asiae.co.kr/article/2025082520003906146" target="_blank">아시아경제 (2025)</a></p>
+      <p><b>유출 규모·과징금:</b> 3,370만 계정(4Q25 공시), 과징금 ₩6,247억 확정(2026.6) - <a href="https://stockanalysis.com/stocks/cpng/revenue/" target="_blank">stockanalysis·TheFly (2026)</a></p>
+    </div></details>
+  </div>
+</section>
+
+<!-- 26. 경쟁 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 5 · Competition</div>
+    <h2>경쟁 - C커머스는 둔화, 진짜 상대는 네이버</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>알리·테무의 위협은 꺾였다. 진짜 전선은 둘 - <b style="color:var(--gd)">커머스의 네이버, 배달의 우버(배민)</b>.</div>
+    <div class="tblw"><table>
+      <tr><th></th><th style="color:var(--rk)">쿠팡</th><th style="color:var(--nv)">네이버</th><th>알리·테무</th></tr>
+      <tr><td>한국 이커머스 점유율</td><td class="num"><b>22.5% (1위)</b></td><td class="num">17.0% (2위)</td><td class="num">둔화</td></tr>
+      <tr><td>모델</td><td>직매입 + 물류 소유</td><td>오픈마켓 + 검색 관문</td><td>초저가 직구</td></tr>
+      <tr><td>재구매율</td><td class="num">83.8%</td><td class="num">-</td><td class="num">50~52.6%</td></tr>
+      <tr><td>최근</td><td>1위 수성 · 악재로 주가 조정</td><td>플러스스토어 점유율 7.6→20.3% 급추격</td><td>결제액 역성장(-19.9%)</td></tr>
+      <tr><td>변수</td><td colspan="3">신세계(G마켓) × 알리익스프레스 합작 - 새 경쟁 축 형성 가능</td></tr>
+    </table></div>
+    <details class="more"><summary>자세히 보기 - 참고: 네이버 핵심 요약 (비교용)</summary><div class="body">
+      <p>· <b>밸류:</b> PER 약 18배, 주가 약 207,500원(7/24), 목표주가 평균 약 30만(+45%), 애널 22명 매수·0명 매도 - <a href="https://kr.investing.com/equities/nhn-corp" target="_blank">Investing.com (2026)</a></p>
+      <p>· <b>촉매:</b> 네이버파이낸셜의 두나무(업비트, 연 순이익 1조 규모) 포괄적 주식교환 편입 추진 + 원화 스테이블코인 구상 - <a href="https://www.seoul.co.kr/news/economy/2025/09/26/20250926016009" target="_blank">서울신문 (2025)</a>, 하나증권 목표가 32만 Top Pick - <a href="https://www.hanaw.com/download/research/FileServer/WEB/industry/enterprise/2025/09/29/NAVER_2025929.pdf" target="_blank">하나증권 (2025)</a></p>
+      <p>· <b>커머스:</b> 플러스스토어 MAU 268만→777만, 점유율 7.6%→20.3% - 쿠팡의 실질 위협 - <a href="https://www.sentv.co.kr/article/view/sentv202605070084" target="_blank">서울경제TV (2026)</a></p>
+      <p>· <b>구도 정리:</b> 쿠팡 = "좋은 회사를 싸졌을 때 사는가", 네이버 = "싼 회사가 촉매로 재평가되는가" - 같은 시장, 정반대 베팅.</p>
+    </div></details>
+    <div class="src">출처: <a href="https://analyzify.com/hub/biggest-ecommerce-markets" target="_blank">Analyzify (2025)</a> · <a href="https://www.sentv.co.kr/article/view/sentv202605070084" target="_blank">서울경제TV (2026)</a> · <a href="http://www.m-i.kr/news/articleView.html?idxno=1307271" target="_blank">매일일보 (2025)</a> · 점유율은 조사기관별 기준 차이 있음</div>
+  </div>
+</section>
+
+<!-- 27. 디바이더 §6 -->
+<section class="slide divider">
+  <div class="slide-body">
+    <div class="road">
+      <div class="step done"><div class="n">PART 1</div><div class="t">도입</div><div class="s">주가·질문</div></div>
+      <div class="step done"><div class="n">PART 2</div><div class="t">왜 지금</div><div class="s">시장 국면</div></div>
+      <div class="step done"><div class="n">PART 3</div><div class="t">회사</div><div class="s">사업·해자·신사업</div></div>
+      <div class="step done"><div class="n">PART 4</div><div class="t">재무</div><div class="s">숫자로 확인</div></div>
+      <div class="step done"><div class="n">PART 5</div><div class="t">리스크</div><div class="s">왜 반토막인가</div></div>
+      <div class="step on"><div class="n">PART 6</div><div class="t">전략</div><div class="s">사도 되나</div></div>
+    </div>
+    <div class="kicker">PART 6 · Q3 그래서 지금 사도 되나</div>
+    <h1>회사도 봤고 이유도 봤다.<br>그래서 지금 사도 되나</h1>
+    <p class="lead" style="font-size:16px;margin-top:14px"><b style="color:var(--fg)">밸류에이션 → 목표주가 시나리오 → 매매 프레임</b>으로 마무리. 결론은 "언제, 어떻게 접근할까".</p>
+  </div>
+</section>
+
+<!-- 28. 밸류에이션 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 6 · Valuation</div>
+    <h2>밸류에이션 - "이익 기준 비싸고, 매출 기준 싸다"</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>PER 131배는 함정 지표(의도된 저마진 단계). <b style="color:var(--gd)">PSR 0.8배 + 부문별 EBITDA</b>로 보는 게 정석이다.</div>
+    <div class="grid g2" style="gap:14px;flex:1;min-height:0">
+      <div class="chart-box" style="margin:0;display:flex;flex-direction:column">
+        <div class="chead"><h4>지표 비교</h4>
+          <div class="toggle"><button class="on" id="btnPER">PER</button><button id="btnPSR">PSR</button></div>
+        </div>
+        <div class="cwrap" style="flex:1;min-height:220px"><canvas id="chVal"></canvas></div>
+        <div class="src" id="valSrc">쿠팡 PER은 시총(≈$28B)÷순이익($214M)≈131배, 리포트별 130~186배 · 출처: <a href="https://www.tipranks.com/stocks/cpng/similar-stocks" target="_blank">TipRanks (2026)</a> · <a href="https://simplywall.st/ko/stocks/us/retail/nyse-cpng/coupang" target="_blank">Simply Wall St (2026)</a></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:11px">
+        <div class="callout" style="margin:0">PER이 높은 건 <b>의도된 저마진 단계</b>라서다 (아마존도 같은 구간에서 수백 배). 밸류 논쟁이 나오면 한 문장으로: <b>"PSR 0.8배 + 부문 EBITDA로 보시죠."</b></div>
+        <div class="card"><div class="lbl">애널 평균 목표가</div><div class="big">$25.9~27.2</div><p>범위 $12~36 · 매수 13~17명 vs 매도 1명 · BofA 매수 $27</p></div>
+        <div class="card"><div class="lbl">적정가치 추정</div><div class="big">$27.24</div><p>Simply Wall St "저평가" 판단 · 배당 없음(자사주 환원)</p></div>
+      </div>
+    </div>
+    <details class="more"><summary>자세히 보기 - 증권사·리서치 리포트 모음 (질문 대비)</summary><div class="body">
+      <p>· <a href="https://kr.investing.com/equities/coupang-llc-consensus-estimates" target="_blank">Investing.com 컨센서스 - 17명, 평균 $27.24, 범위 $17~36 (2026)</a></p>
+      <p>· <a href="https://kr.investing.com/equities/coupang-llc" target="_blank">Investing.com CPNG - 평균 $25.89, 범위 $12~36, 매수 13/매도 1, BofA 매수 $27 (2026)</a></p>
+      <p>· 모건스탠리 - Overweight $28 ("과징금 확정 = 오버행 제거", 2026.6) / CLSA - Outperform 신규 $24 ("유출 매도 과도, 2H26 리레이팅", 2026.6) - <a href="https://stockanalysis.com/stocks/cpng/" target="_blank">stockanalysis·TheFly 보도 (2026)</a></p>
+      <p>· <a href="https://simplywall.st/ko/stocks/us/retail/nyse-cpng/coupang" target="_blank">Simply Wall St 밸류에이션 (2026)</a> · <a href="https://www.tipranks.com/stocks/cpng/similar-stocks" target="_blank">TipRanks 피어 비교 (2026)</a> · <a href="https://www.choicestock.co.kr/search/fairvalue/CPNG" target="_blank">초이스스탁US (2026)</a></p>
+    </div></details>
+  </div>
+</section>
+
+<!-- 29. 목표주가 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 6 · Target Price</div>
+    <h2>목표주가 - 세 가지 시나리오</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>하방 -23% vs 상방 +67~132% - <b style="color:var(--gd)">비대칭 구간</b>. 단 이는 애널 분포일 뿐, 트리거 확인이 먼저다.</div>
+    <p class="lead">애널리스트 목표가 분포를 시나리오로 재구성. 현재가 $15.50 기준 등락 여력 표기. (집계 기준별 평균 $25.89~27.24, 최저 $12~17, 최고 $36)</p>
+    <div class="grid g3">
+      <div class="card" style="border-top:3px solid var(--dn)"><div class="lbl">Worst - 최저 목표가 측</div><div class="big d">$12~17</div><p class="mono" style="color:var(--dn)">-23% ~ +10%</p><p>유출 후폭풍 장기화 + 신사업 적자 축소 실패 + 우버·배민 결합發 경쟁 심화로 이츠 비용 증가</p></div>
+      <div class="card" style="border-top:3px solid var(--gd)"><div class="lbl">Base - 컨센서스 평균</div><div class="big">$25.9~27.2</div><p class="mono gd">+67~75%</p><p>본업 회복 확인 + 신사업 적자 점진 축소 + 과징금 이후 정상화 - 다수 의견</p></div>
+      <div class="card" style="border-top:3px solid var(--rk)"><div class="lbl">Best - 최고 목표가 측</div><div class="big r">$36</div><p class="mono rk">+132%</p><p>광고·멤버십 믹스 본격화 + 대만 손익 가시화 + 배민 주인 교체기 점유율 추가 확보</p></div>
+    </div>
+    <div class="callout">읽는 법: 하방(-23%)보다 상방(+67~132%)이 크게 열린 <b>비대칭 구간</b> - 단, 이는 "애널 분포"일 뿐이며 Worst가 틀렸다는 보장은 없다. 그래서 다음 장의 매매 프레임이 필요.</div>
+    <div class="src">출처: 목표가 분포·평균 <a href="https://kr.investing.com/equities/coupang-llc" target="_blank">Investing.com (2026)</a> · BofA $27 매수 동일 출처 · 등락률은 $15.50 기준 계산</div>
+  </div>
+</section>
+
+<!-- 30. 매매 시나리오 · 테제 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 6 · Playbook</div>
+    <h2>매매 시나리오 - 테제와 캘린더</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span><b style="color:var(--gd)">8월 4일 실적이 첫 관문.</b> 미리 다 사지 않고, 확인 후 분할 - 이 종목의 정석.</div>
+    <div class="thesis"><b>테제:</b> 사업은 멀쩡하다 (본업 마진 8.4% · 재구매율 83.8%). 무너진 건 분기 이익. 남은 질문 하나 - <b>악재가 걷히는 속도 vs 시장의 인내심.</b></div>
+    <h3>실적발표 캘린더 - 다음 관문은 8월 4일</h3>
+    <div class="tblw"><table>
+      <tr><th style="width:150px">구분</th><th>내용</th></tr>
+      <tr><td><b>다음 실적 (2Q26)</b></td><td class="num" style="color:var(--gd)"><b>2026.8.4 (화) 미국 장 마감 후</b> · 콘퍼런스콜 5:30PM ET (7/21 공식 공지)</td></tr>
+      <tr><td><b>통상 사이클</b></td><td class="num">연간·4Q: 2월 하순 → 1Q: 5월 초(올해 5/5) → 2Q: 8월 초 → 3Q: 11월 초</td></tr>
+      <tr><td><b>8/4에 확인할 3가지</b></td><td>① 활성고객 QoQ 반등 (1Q -3%의 회복)<br>② 바우처 종료 후 마진 궤적<br>③ "하반기 개선·내년 마진 확장" 가이던스 유지 여부</td></tr>
+    </table></div>
+    <div class="src">출처: <a href="https://www.stocktitan.net/news/CPNG/coupang-to-announce-second-quarter-2026-results-on-august-4-lu92qh52qs41.html" target="_blank">Coupang IR 공지·BusinessWire (2026.7.21)</a> · <a href="https://www.benzinga.com/quote/CPNG/earnings" target="_blank">Benzinga (2026)</a></div>
+  </div>
+</section>
+
+<!-- 31. 매매 프레임 · 체크포인트 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">PART 6 · Playbook</div>
+    <h2>매매 프레임 & 추적 체크포인트</h2>
+    <div class="msg"><span class="tag">이 페이지의 핵심</span>한 번에 사지 않고 <b style="color:var(--gd)">실적 확인형 분할</b>, 무효화 조건은 저점 $14.92 이탈 - 이게 이 종목을 다루는 규율이다.</div>
+    <div class="tblw"><table>
+      <tr><th style="width:130px">구분</th><th>프레임 (예시 - 최종 수치는 발표자 확정)</th></tr>
+      <tr><td><b>접근 방식</b></td><td>한 번에 사지 않는다 - <b>실적 확인형 분할</b>. 1차 소액(악재 1차 해소 확인) → 2차는 2Q26 실적에서 신사업 적자 축소·광고 성장 확인 시</td></tr>
+      <tr><td><b>무효화 조건</b></td><td>52주 저점 $14.92 하향 이탈 고착, 또는 유출 관련 대형 추가 악재(집단소송 확대 등)</td></tr>
+      <tr><td><b>기간</b></td><td>2~4개 분기 - 실적 사이클로 가설 검증 (단타 아님)</td></tr>
+      <tr><td><b>환율 참고</b></td><td>1,466원대 원화 강세 = 달러 매수 원가 절감 구간. 단 환노출 자산임을 인지</td></tr>
+    </table></div>
+    <h3>이후 추적할 체크포인트 4</h3>
+    <div class="grid g4">
+      <div class="card"><div class="lbl">CHECK 1</div><p style="margin:0;color:var(--fg)"><b>신사업 EBITDA</b><br><span class="dim" style="font-size:12.5px">-$995M 축소 여부</span></p></div>
+      <div class="card"><div class="lbl">CHECK 2</div><p style="margin:0;color:var(--fg)"><b>광고·3P 성장</b><br><span class="dim" style="font-size:12.5px">고마진 믹스 = 이익률의 미래</span></p></div>
+      <div class="card"><div class="lbl">CHECK 3</div><p style="margin:0;color:var(--fg)"><b>유출 2차 비용</b><br><span class="dim" style="font-size:12.5px">소송·고객 이탈 지표</span></p></div>
+      <div class="card"><div class="lbl">CHECK 4</div><p style="margin:0;color:var(--fg)"><b>수급</b><br><span class="dim" style="font-size:12.5px">소프트뱅크 매도 vs 자사주</span></p></div>
+    </div>
+    <p class="faint" style="font-size:12px;margin-top:12px">※ 본 자료는 스터디용 분석이며 투자 권유가 아닙니다.</p>
+  </div>
+</section>
+
+<!-- 32. 최근 이슈 & 출처 -->
+<section class="slide">
+  <div class="slide-body">
+    <div class="kicker">Recent & Sources</div>
+    <h2>최근 주요 이슈 & 데이터 출처</h2>
+    <ul>
+      <li><b>2026.7.16</b> - 우버, 배민 모회사 딜리버리히어로 약 $148억 인수 발표 (2027H2 완료 목표) - 이츠 경쟁 구도의 최대 변수</li>
+      <li><b>2026.6</b> - 개인정보위 과징금 ₩6,247억(약 $410M, 역대 최대) 확정. 우려보다 낮아 +7% 반등, MS "오버행 제거" $28 · CLSA 신규 Outperform $24</li>
+      <li><b>2026.3</b> - 그랩, 푸드판다 대만 $600M 인수 - 대만 배달 시장 우버 vs 그랩 재편</li>
+      <li><b>2025~</b> - 소프트뱅크 지분 37%→17% 축소(약 2.3조 매각) · 회사는 자사주 매입 지속(3Q25 $81M)</li>
+      <li><b>진행형</b> - 대만 확장(해외 매출 +31%) · 신세계×알리 합작 경쟁 구도 형성</li>
+    </ul>
+    <h3>전체 출처 (발행연도)</h3>
+    <div class="src" style="font-size:11px;max-height:190px;overflow-y:auto">
+      <a href="https://www.sec.gov/Archives/edgar/data/1834584/000183458426000024/cpng-20251231.htm" target="_blank">Coupang FY2025 10-K, SEC (2026)</a> ·
+      <a href="https://www.stocktitan.net/sec-filings/CPNG/8-k-coupang-inc-reports-material-event-c3c4db30ce3d.html" target="_blank">Coupang 8-K, StockTitan (2026)</a> ·
+      <a href="https://ir.aboutcoupang.com/news-events/news/news-details/2025/Coupang-Announces-Results-for-Third-Quarter-2025/default.aspx" target="_blank">Coupang IR 3Q25 (2025)</a> ·
+      <a href="https://finance.yahoo.com/quote/CPNG/financials/" target="_blank">Yahoo Finance (2026)</a> ·
+      <a href="https://www.macrotrends.net/stocks/charts/CPNG/coupang/net-income" target="_blank">MacroTrends (2026)</a> ·
+      <a href="https://stockanalysis.com/stocks/cpng/revenue/" target="_blank">stockanalysis·TheFly (2026)</a> ·
+      <a href="https://kr.investing.com/equities/coupang-llc" target="_blank">Investing.com CPNG (2026)</a> ·
+      <a href="https://kr.investing.com/indices/kospi-historical-data" target="_blank">Investing.com KOSPI (2026)</a> ·
+      <a href="https://simplywall.st/ko/stocks/us/retail/nyse-cpng/coupang" target="_blank">Simply Wall St (2026)</a> ·
+      <a href="https://www.tipranks.com/stocks/cpng/similar-stocks" target="_blank">TipRanks (2026)</a> ·
+      <a href="https://analyzify.com/hub/biggest-ecommerce-markets" target="_blank">Analyzify (2025)</a> ·
+      <a href="http://www.m-i.kr/news/articleView.html?idxno=1307271" target="_blank">매일일보 (2025)</a> ·
+      <a href="https://platum.kr/archives/288323" target="_blank">플래텀 (2026)</a> ·
+      <a href="https://biz.heraldcorp.com/article/3339724" target="_blank">헤럴드경제 (2024)</a> ·
+      <a href="https://dealsite.co.kr/articles/115985" target="_blank">딜사이트 (2024)</a> ·
+      <a href="https://www.esgeconomy.com/news/articleView.html?idxno=7804" target="_blank">ESG경제 (2024)</a> ·
+      <a href="https://news.coupang.com/archives/38866/" target="_blank">쿠팡 뉴스룸 (2024)</a> ·
+      <a href="https://www.kmib.co.kr/article/view.asp?arcid=1768206176" target="_blank">국민일보 (2026)</a> ·
+      <a href="https://news.nate.com/view/20251202n34902" target="_blank">네이트·마켓파워 (2025)</a> ·
+      <a href="https://www.asiae.co.kr/article/2025082520003906146" target="_blank">아시아경제 (2025)</a> ·
+      <a href="https://www.sentv.co.kr/article/view/sentv202605070084" target="_blank">서울경제TV (2026)</a> ·
+      <a href="https://namu.wiki/w/%EC%BD%94%EC%8A%A4%ED%94%BC/%EC%97%AD%EC%82%AC/2026%EB%85%84" target="_blank">나무위키 코스피/2026 (2026)</a> ·
+      <a href="https://biz.heraldcorp.com/article/10811374" target="_blank">헤럴드경제 우버×DH (2026.7)</a> ·
+      <a href="https://zdnet.co.kr/view/?no=20260716152156" target="_blank">ZDNet Korea (2026.7)</a> ·
+      <a href="https://byline.network/2026/07/21_218737/" target="_blank">바이라인네트워크 (2026.7)</a> ·
+      <a href="https://www.khan.co.kr/article/202607171728001" target="_blank">경향신문 (2026.7)</a> ·
+      <a href="https://www.newsspace.kr/news/article.html?no=14459" target="_blank">뉴스스페이스·와이즈앱 (2026.6)</a> ·
+      <a href="https://www.inews24.com/view/1965500" target="_blank">아이뉴스24 (2026.5)</a> ·
+      <a href="https://techcrunch.com/2026/03/23/grab-to-buy-foodpanda-taiwan-from-delivery-hero-for-600-million/" target="_blank">TechCrunch (2026.3)</a> ·
+      <a href="https://www.taipeitimes.com/News/front/archives/2025/03/13/2003833341" target="_blank">Taipei Times (2025.3)</a> ·
+      <a href="https://kr.investing.com/equities/coupang-llc-consensus-estimates" target="_blank">Investing 컨센서스 (2026)</a> ·
+      <a href="https://www.choicestock.co.kr/search/fairvalue/CPNG" target="_blank">초이스스탁US (2026)</a> ·
+      <a href="https://www.newspim.com/news/view/20210216001060" target="_blank">뉴스핌 미국상장 (2021)</a> ·
+      <a href="https://www.mediatoday.co.kr/news/articleView.html?idxno=212019" target="_blank">미디어오늘 (2021)</a>
+    </div>
+    <p class="dim" style="margin-top:14px;font-size:14px">경청해 주셔서 감사합니다 - 질문 환영합니다 🙋</p>
+  </div>
+</section>
+
+</div><!-- /deck -->
+</div><!-- /stage -->
+
+<div class="secbar" id="secbar"></div>
+<div class="navbar">
+  <span class="counter"><span id="cur">1</span> / <span id="tot">36</span></span>
+  <span class="hint">← → 방향키 · Space 로 넘기기 · Cmd/Ctrl+P 로 PDF 저장</span>
+  <div class="navbtns">
+    <button id="prev" aria-label="이전">←</button>
+    <button id="next" aria-label="다음">→</button>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const deck=document.getElementById('deck');
+  const slides=[...document.querySelectorAll('.slide')];
+
+  /* ── 전체 덱을 화면에 맞춰 축소 ── */
+  function fitDeck(){
+    const s=Math.min(window.innerWidth/1280, window.innerHeight/720);
+    deck.style.transform='scale('+s+')';
+  }
+
+  /* ── 각 슬라이드 내용이 넘치면 그만큼만 자동 축소(스크롤·잘림 방지) ── */
+  function fitSlide(sl){
+    const b=sl.querySelector('.slide-body'); if(!b) return;
+    b.style.transform='none'; b.style.width='';
+    const avail=b.clientHeight, full=b.scrollHeight;
+    if(full>avail+2){
+      const k=Math.max(avail/full, 0.55);
+      b.style.transformOrigin='top left';
+      b.style.width=(100/k)+'%';
+      b.style.transform='scale('+k+')';
+    }
+  }
+  function fitAll(){ fitDeck(); slides.forEach(fitSlide); }
+  window.addEventListener('resize',fitAll);
+  /* 펼치기 열고 닫을 때 해당 슬라이드 다시 맞춤 */
+  document.querySelectorAll('details.more').forEach(d=>{
+    d.addEventListener('toggle',()=>{const sl=d.closest('.slide'); if(sl)fitSlide(sl);});
+  });
+
+  /* ── 슬라이드 내비 ── */
+  const tot=slides.length; let i=0;
+  document.getElementById('tot').textContent=tot;
+  const SECTIONS=[['도입',0],['왜 지금',5],['회사·사업',8],['재무',18],['리스크',23],['밸류·전략',30]];
+  const bar=document.getElementById('secbar');
+  SECTIONS.forEach((x,k)=>{
+    const el=document.createElement('span');el.className='sec';
+    el.innerHTML='<b>'+(k+1)+'</b>'+x[0];bar.appendChild(el);
+    if(k<SECTIONS.length-1){const sp=document.createElement('span');sp.className='sep';sp.textContent='›';bar.appendChild(sp)}
+  });
+  const chips=[...bar.querySelectorAll('.sec')];
+  function updateSec(){
+    let idx=0; SECTIONS.forEach((x,k)=>{if(i>=x[1])idx=k});
+    chips.forEach((el,k)=>el.classList.toggle('on',k===idx));
+  }
+  function go(n){
+    if(n<0||n>=tot) return;
+    slides[i].classList.remove('on');
+    i=n; slides[i].classList.add('on');
+    document.getElementById('cur').textContent=i+1;
+    document.getElementById('progress').style.width=((i+1)/tot*100)+'%';
+    updateSec();
+  }
+  updateSec();
+  document.getElementById('next').onclick=()=>go(i+1);
+  document.getElementById('prev').onclick=()=>go(i-1);
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();go(i+1);}
+    if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(i-1);}
+    if(e.key==='Home')go(0); if(e.key==='End')go(tot-1);
+  });
+  document.getElementById('progress').style.width=(1/tot*100)+'%';
+
+  /* ── 인쇄 시: 펼치기 확장 후 재맞춤 ── */
+  window.addEventListener('beforeprint',()=>{
+    document.querySelectorAll('details.more').forEach(d=>d.open=true);
+    slides.forEach(fitSlide);
+  });
+
+  /* ── 차트 ── */
+  const FG='#EAEFF8', DIM='#8B99B5', GRID='rgba(36,52,90,.6)';
+  const RK='#FF6B4A', NV='#03C75A', GD='#F5C86B', DN='#6C8CFF';
+  Chart.defaults.font.family="'IBM Plex Mono',monospace";
+  Chart.defaults.font.size=11; Chart.defaults.color=DIM;
+  const tip={backgroundColor:'#0B1220',borderColor:'#2A3A5E',borderWidth:1,titleColor:FG,bodyColor:FG,padding:11,cornerRadius:8,titleFont:{family:"'Pretendard Variable',sans-serif",weight:'700'}};
+
+  new Chart(document.getElementById('chLoyal'),{type:'bar',data:{
+    labels:['쿠팡','알리익스프레스','테무'],
+    datasets:[{data:[83.8,52.6,50],backgroundColor:[RK,'rgba(139,153,181,.5)','rgba(139,153,181,.35)'],borderRadius:8,barThickness:58}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>' 재구매율 '+c.raw+'%'}}},
+      scales:{x:{grid:{display:false},ticks:{color:FG,font:{family:"'Pretendard Variable',sans-serif",size:13,weight:'600'}}},y:{max:100,grid:{color:GRID},ticks:{callback:v=>v+'%'}}}}});
+
+  new Chart(document.getElementById('chAnnual'),{data:{
+    labels:['2020','2021 상장','2022','2023*','2024','2025'],
+    datasets:[
+      {type:'bar',label:'매출 ($B)',data:[12.0,18.4,20.6,24.4,30.3,34.5],backgroundColor:'rgba(255,107,74,.75)',borderRadius:6,yAxisID:'y',order:2},
+      {type:'line',label:'순이익 ($M)',data:[-556,-1543,-92,1360,154,214],borderColor:GD,backgroundColor:GD,yAxisID:'y1',tension:.3,pointRadius:5,borderWidth:2.5,order:1}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:FG,usePointStyle:true,padding:14}},
+        tooltip:{...tip,callbacks:{label:c=>c.dataset.label.includes('매출')?' 매출 $'+c.raw+'B':' 순이익 $'+c.raw+'M'+(c.label.includes('2023')?' (일회성 세금혜택 포함)':'')}}},
+      scales:{x:{grid:{display:false},ticks:{color:FG}},
+        y:{position:'left',grid:{color:GRID},title:{display:true,text:'매출 $B',color:RK}},
+        y1:{position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'순이익 $M',color:GD}}}}});
+
+  new Chart(document.getElementById('chSeg'),{type:'bar',data:{
+    labels:['매출 ($B)','조정 EBITDA ($M)'],
+    datasets:[
+      {label:'Product Commerce (본업)',data:[29.6,2500],backgroundColor:'rgba(255,107,74,.8)',borderRadius:6},
+      {label:'Developing Offerings (신사업)',data:[4.9,-995],backgroundColor:'rgba(108,140,255,.8)',borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{labels:{color:FG,usePointStyle:true,padding:14}},
+        tooltip:{...tip,callbacks:{label:c=>' '+c.dataset.label+': '+(c.label.includes('B')?'$'+c.raw+'B':'$'+c.raw+'M')}}},
+      scales:{x:{grid:{color:GRID}},y:{grid:{display:false},ticks:{color:FG}}}}});
+
+  new Chart(document.getElementById('chUsers'),{type:'line',data:{
+    labels:['4Q22','4Q23','3Q25'],
+    datasets:[{data:[1811,2100,2470],borderColor:NV,backgroundColor:'rgba(3,199,90,.08)',fill:true,tension:.3,pointRadius:6,pointBackgroundColor:NV,borderWidth:2.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>' '+c.raw.toLocaleString()+'만 명'}}},
+      scales:{x:{grid:{display:false},ticks:{color:FG}},y:{grid:{color:GRID},ticks:{callback:v=>v.toLocaleString()+'만'}}}}});
+
+  let valChart=null;
+  function drawPER(){
+    if(valChart)valChart.destroy();
+    valChart=new Chart(document.getElementById('chVal'),{type:'bar',data:{
+      labels:['쿠팡','메르카도리브레','섹터 중앙값','네이버','PDD(테무)','JD닷컴'],
+      datasets:[{data:[131,56,20,18,15,9],backgroundColor:[RK,'rgba(139,153,181,.5)','rgba(245,200,107,.5)',NV,'rgba(139,153,181,.5)','rgba(139,153,181,.5)'],borderRadius:8}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>' PER 약 '+c.raw+'배'}}},
+        scales:{x:{grid:{display:false},ticks:{color:FG,font:{family:"'Pretendard Variable',sans-serif",size:12}}},y:{grid:{color:GRID},ticks:{callback:v=>v+'x'}}}}});
+    document.getElementById('valSrc').innerHTML='쿠팡 PER은 시총(≈$28B)÷순이익($214M)≈131배 계산값, 리포트별 130~186배 · 출처: <a href="https://www.tipranks.com/stocks/cpng/similar-stocks" target="_blank">TipRanks (2026)</a> · <a href="https://simplywall.st/ko/stocks/us/retail/nyse-cpng/coupang" target="_blank">Simply Wall St (2026)</a>';
+  }
+  function drawPSR(){
+    if(valChart)valChart.destroy();
+    valChart=new Chart(document.getElementById('chVal'),{type:'bar',data:{
+      labels:['쿠팡','아마존','메르카도리브레'],
+      datasets:[{data:[0.8,3.0,3.9],backgroundColor:[RK,'rgba(139,153,181,.5)','rgba(139,153,181,.5)'],borderRadius:8,barThickness:60}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>' 매출 대비 약 '+c.raw+'배'}}},
+        scales:{x:{grid:{display:false},ticks:{color:FG,font:{family:"'Pretendard Variable',sans-serif",size:12}}},y:{grid:{color:GRID},ticks:{callback:v=>v+'x'}}}}});
+    document.getElementById('valSrc').innerHTML='매출 대비(PSR·EV/Sales 근사): 쿠팡은 시총÷매출 계산값(≈0.8배), 비교군은 근사치 · 출처: <a href="https://www.forbes.com/sites/gurufocus/2025/04/15/pdd-holdings-a-chinese-e-commerce-gem-trading-at-a-deep-discount/" target="_blank">Forbes·GuruFocus (2025)</a>';
+  }
+  drawPER();
+  const bP=document.getElementById('btnPER'), bR=document.getElementById('btnPSR');
+  bP.onclick=()=>{bP.classList.add('on');bR.classList.remove('on');drawPER();};
+  bR.onclick=()=>{bR.classList.add('on');bP.classList.remove('on');drawPSR();};
+
+  /* ── 초기 맞춤(폰트 로드 후 한 번 더) ── */
+  fitAll();
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(()=>setTimeout(fitAll,30));}
+  setTimeout(fitAll,300);
+});
+</script>
+</body>
+</html>
